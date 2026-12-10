@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>RLIMS Attendance & Lesson Plan System PRO</title>
 <script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <style>
 body{background:#eef2ff;background-attachment:fixed}
 .tab-on{background:#4f46e5;color:#fff;box-shadow:0 4px 14px #4f46e555}
@@ -21,7 +21,7 @@ body{background:#eef2ff;background-attachment:fixed}
  <div class="container mx-auto px-6 flex flex-wrap items-center justify-between gap-3">
   <div>
    <h1 class="text-2xl md:text-3xl font-extrabold">R L Institute of Management Studies | 2026-27</h1>
-   <p class="text-indigo-100 text-sm mt-1">Attendance & Lesson Plan System PRO · MBA I Year & MBA II Year · EVEN Semester</p>
+   <p class="text-indigo-100 text-sm mt-1">Attendance & Lesson Plan System · MBA I Year & MBA II Year · EVEN Semester</p>
   </div>
   <div class="bg-white/15 backdrop-blur rounded-xl px-4 py-2 text-sm font-semibold" id="clock"></div>
  </div>
@@ -32,6 +32,7 @@ body{background:#eef2ff;background-attachment:fixed}
   <button data-t="attT" class="tabb tab-on px-5 py-2.5 rounded-xl font-bold whitespace-nowrap">✅ Mark Attendance</button>
   <button data-t="dashT" class="tabb bg-white text-indigo-700 px-5 py-2.5 rounded-xl font-bold whitespace-nowrap shadow">📊 Dashboard & Reports</button>
   <button data-t="stuT" class="tabb bg-white text-indigo-700 px-5 py-2.5 rounded-xl font-bold whitespace-nowrap shadow">🎓 Students</button>
+  <button data-t="lpT" class="tabb bg-white text-indigo-700 px-5 py-2.5 rounded-xl font-bold whitespace-nowrap shadow">📚 Lesson Plans</button>
   <button data-t="staT" class="tabb bg-white text-indigo-700 px-5 py-2.5 rounded-xl font-bold whitespace-nowrap shadow">👩‍🏫 Staff Import</button>
   <button data-t="drvT" class="tabb bg-white text-indigo-700 px-5 py-2.5 rounded-xl font-bold whitespace-nowrap shadow">☁️ Drive Sync</button>
  </nav>
@@ -53,6 +54,7 @@ body{background:#eef2ff;background-attachment:fixed}
   <div class="rounded-2xl overflow-hidden shadow-lg mb-5 border border-pink-200 bg-white">
    <div class="text-white font-extrabold text-center py-2 tracking-wide" style="background:#db2777">LESSON PLAN</div>
    <div class="p-3 overflow-x-auto">
+    <div id="lpPickBox" class="hidden mb-3 flex flex-wrap gap-2 items-end"><div class="flex-1 min-w-[260px]"><label class="text-sm font-bold text-pink-700">Pick topic from imported lesson plan</label><select id="lpPick" class="inp"></select></div><button id="lpNext" class="btn bg-pink-600">⏭ Next pending topic</button></div>
     <table class="w-full text-center text-sm border-collapse">
      <thead><tr class="bg-pink-50 text-pink-800"><th class="border border-pink-200 p-2">Unit</th><th class="border border-pink-200 p-2">Chapter No</th><th class="border border-pink-200 p-2">Hour's Alloted</th><th class="border border-pink-200 p-2">Hour's Taken</th></tr></thead>
      <tbody><tr>
@@ -62,6 +64,7 @@ body{background:#eef2ff;background-attachment:fixed}
       <td class="border border-pink-200 p-1"><input type="number" min="0" id="lpTk" value="1" class="inp text-center font-bold text-indigo-700"></td>
      </tr></tbody>
     </table>
+    <div class="mt-3"><label class="text-sm font-bold text-pink-700">Topic covered</label><input id="lpTopic" class="inp" placeholder="Topic (auto-filled from lesson plan)"></div>
     <div id="lpHint" class="mt-3 text-sm"></div>
    </div>
   </div>
@@ -134,6 +137,16 @@ body{background:#eef2ff;background-attachment:fixed}
   <p class="text-sm text-slate-600 mt-3">Active overrides: <b id="staCnt">0</b></p>
  </section>
 
+ <!-- LESSON PLANS -->
+ <section id="lpT" class="tab hidden bg-white rounded-2xl shadow-lg p-5 border-t-4 border-pink-500">
+  <h2 class="text-xl font-extrabold text-pink-700 mb-1">Lesson Plan Import</h2>
+  <p class="text-sm bg-pink-50 border-l-4 border-pink-500 p-3 mb-4">Upload one Excel or CSV file per subject. Row 1: <b>CODE | SUBJECT | LESSON PLAN</b>. Row 2: <b>Visiting Faculty : Name</b>. Row 3 headers: <b>Unit No, Chapter No, Topic, Hour</b> (the unit number can be merged or left blank under its first row).</p>
+  <button id="tplBtn" class="btn bg-pink-600 mb-4">⬇ Download Sample Template</button>
+  <input type="file" id="lpFile" multiple accept=".csv,.xlsx,.xls" class="block w-full text-sm mb-4 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:font-bold file:bg-pink-100 file:text-pink-700">
+  <div id="lpPend" class="space-y-3 mb-5"></div>
+  <h3 class="font-bold mb-2">Imported lesson plans (<span id="lpCnt">0</span>)</h3><div id="lpList" class="space-y-2"></div>
+ </section>
+
  <!-- DRIVE -->
  <section id="drvT" class="tab hidden bg-white rounded-2xl shadow-lg p-5 border-t-4 border-sky-500 max-w-2xl">
   <h2 class="text-xl font-extrabold text-sky-700 mb-1">Google Drive Integration</h2>
@@ -172,7 +185,7 @@ const rowsFor=(y,sec)=>students.filter(s=>s.Year===y&&(sec==="Combined"||String(
 // Tabs
 $$('.tabb').forEach(b=>b.onclick=()=>{$$('.tab').forEach(t=>t.classList.add('hidden'));$(b.dataset.t).classList.remove('hidden');
  $$('.tabb').forEach(x=>{x.classList.remove('tab-on');x.classList.add('bg-white','text-indigo-700','shadow')});
- b.classList.add('tab-on');b.classList.remove('bg-white','text-indigo-700','shadow');if(b.dataset.t==='dashT')renderDash()});
+ b.classList.add('tab-on');b.classList.remove('bg-white','text-indigo-700','shadow');if(b.dataset.t==='dashT')renderDash();if(b.dataset.t==='lpT')renderPlans()});
 
 // Selectors
 function yearChange(){const y=$('year').value,s=$('subj');s.innerHTML='';
@@ -189,8 +202,8 @@ function subjChange(){const y=$('year').value,sj=$('subj').value,sec=$('sec'),f=
  else{$('secLbl').textContent='Specialization / Entry';
   if(act||(c&&c[2]==="Combined"))add("Combined","Combined (All Specializations)");
   else["General Management","Digital Business","Business Analytics","Combined"].forEach(v=>{const o=add(v);if(c&&c[2]===v)o.selected=true})}
- lpHint()}
-$('year').onchange=yearChange;$('subj').onchange=subjChange;$('sec').onchange=lpHint;
+ lpHint();pickRefresh(true)}
+$('year').onchange=yearChange;$('subj').onchange=subjChange;$('sec').onchange=()=>{lpHint();pickRefresh(true)};
 
 // Lesson-plan hint from history
 function lpHint(){const y=$('year').value,sj=$('subj').value,h=hist.filter(r=>r.year===y&&r.subject===sj);const el=$('lpHint');
@@ -222,15 +235,23 @@ $('invBtn').onclick=()=>{$$('#rbody tr').forEach(tr=>{const c=tr.querySelector('
 // Record / Excel / Drive
 function snapshot(){const f=cur();if(!f.length||$('roster').classList.contains('hidden')){toast("Click 'Load Student Roster' first",'#e11d48');return null}
  const records={};f.forEach(s=>records[s.Roll_No]=statusOf(s.Roll_No));
- return{id:Date.now(),date:$('date').value,hour:$('hour').value,year:$('year').value,section:$('sec').value,subject:$('subj').value,faculty:$('fac').value||'N/A',unit:$('lpUnit').value||'-',chapter:$('lpCh').value||'-',alloted:$('lpAl').value||'-',taken:$('lpTk').value||'1',records}}
+ return{id:Date.now(),date:$('date').value,hour:$('hour').value,year:$('year').value,section:$('sec').value,subject:$('subj').value,faculty:$('fac').value||'N/A',unit:$('lpUnit').value||'-',chapter:$('lpCh').value||'-',alloted:$('lpAl').value||'-',taken:$('lpTk').value||'1',topic:$('lpTopic').value||'-',records}}
 function saveRec(silent){const r=snapshot();if(!r)return null;
  const i=hist.findIndex(h=>h.date===r.date&&h.hour===r.hour&&h.year===r.year&&h.section===r.section&&h.subject===r.subject);
- if(i>=0){r.id=hist[i].id;hist[i]=r}else hist.push(r);save('rlims_hist_v1',hist);lpHint();if(!silent)toast(i>=0?'Session record updated ✔':'Saved to Dashboard ✔','#059669');return r}
+ if(i>=0){r.id=hist[i].id;hist[i]=r}else hist.push(r);save('rlims_hist_v1',hist);lpHint();pickRefresh(false);if(!silent)toast(i>=0?'Session record updated ✔':'Saved to Dashboard ✔','#059669');return r}
+const BR={style:'thin',color:{rgb:'FF94A3B8'}},BD={top:BR,bottom:BR,left:BR,right:BR};
+const stl=(fill,fg,sz=11,bold=true)=>({font:{bold,color:{rgb:fg},sz,name:'Calibri'},fill:{patternType:'solid',fgColor:{rgb:fill}},alignment:{horizontal:'center',vertical:'center',wrapText:true},border:BD});
+function paint(ws,fn,nu){const rg=XLSX.utils.decode_range(ws['!ref']);for(let R=rg.s.r;R<=rg.e.r;R++)for(let C=rg.s.c;C<=rg.e.c;C++){const a=XLSX.utils.encode_cell({r:R,c:C});if(!ws[a])ws[a]={t:'s',v:''};const c=ws[a];if(c.t==='s'&&!nu)c.v=c.v.toUpperCase();c.s=fn(R,C,c)}}
+const ST={PRESENT:['FFD1FAE5','FF047857'],ABSENT:['FFFFE4E6','FFBE123C'],OD:['FFFEF3C7','FFB45309']};
+const tbl=(ws,pc)=>paint(ws,(R,C,c)=>{if(R===0)return stl('FF4F46E5','FFFFFFFF');if(C===pc&&typeof c.v==='number'){const v=c.v;return v>=85?stl('FFD1FAE5','FF047857'):v>=75?stl('FFFEF3C7','FFB45309'):stl('FFFFE4E6','FFBE123C')}return stl(R%2?'FFF8FAFC':'FFFFFFFF','FF1E293B',11,false)});
 function buildWB(){const r=saveRec(true);if(!r)return null;
  const cl=s=>s.replace(/[\/\\?%*:|"<>]/g,'').trim(),base=`${r.date}_${cl(r.subject)}_${cl(r.year)}_${cl(r.section)}_${r.hour}`;
- const aoa=[["R L Institute of Management studies","","",""],[base,"","",""],[`Date: ${r.date} | Hour: ${r.hour} | Faculty: ${r.faculty}`,"","",""],["","","",""],["LESSON PLAN","","",""],["Unit","Chapter No","Hour's Alloted","Hour's Taken"],[r.unit,r.chapter,r.alloted,r.taken],["","","",""],["s.no","roll no","name","attendance status (present / Absent / OD)"]];
+ const aoa=[["R L Institute of Management studies","","",""],[base,"","",""],[`Date: ${r.date} | Hour: ${r.hour} | Faculty: ${r.faculty}`,"","",""],["","","",""],["LESSON PLAN","","",""],["Unit","Chapter No","Hour's Alloted","Hour's Taken"],[r.unit,r.chapter,r.alloted,r.taken],["Topic: "+(r.topic||'-'),"","",""],["","","",""],["s.no","roll no","name","attendance status (present / absent / od)"]];
  cur().forEach((s,i)=>aoa.push([i+1,s.Roll_No,s.Student_Name,r.records[s.Roll_No]]));
- const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!merges']=[0,1,2,4].map(x=>({s:{r:x,c:0},e:{r:x,c:3}}));ws['!cols']=[{wch:10},{wch:18},{wch:34},{wch:38}];
+ const ws=XLSX.utils.aoa_to_sheet(aoa),top=[['FF3730A3','FFFFFFFF',16],['FF4F46E5','FFFFFFFF',12],['FFE0E7FF','FF312E81',11]];
+ paint(ws,(R,C,c)=>{if(R<3)return stl(...top[R]);if(R===3||R===8)return stl('FFFFFFFF','FF000000',11,false);if(R===7)return stl('FFFEF3C7','FF92400E');if(R===4)return stl('FFDB2777','FFFFFFFF',13);if(R===5)return stl('FFFCE7F3','FF9D174D');if(R===6)return stl('FFFFFFFF','FF000000',11,false);if(R===9)return stl('FF4F46E5','FFFFFFFF');
+  if(C===3&&ST[c.v])return stl(ST[c.v][0],ST[c.v][1]);return stl(R%2?'FFF8FAFC':'FFFFFFFF','FF1E293B',11,false)});
+ ws['!merges']=[0,1,2,4,7].map(x=>({s:{r:x,c:0},e:{r:x,c:3}}));ws['!cols']=[{wch:12},{wch:20},{wch:36},{wch:42}];ws['!rows']=[{hpt:30},{hpt:24},{hpt:22}];
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Attendance & Lesson Plan");return{wb,name:base+'.xlsx'}}
 $('saveRec').onclick=()=>saveRec();
 $('xlsBtn').onclick=()=>{const b=buildWB();if(b){XLSX.writeFile(b.wb,b.name);toast('Excel downloaded ✔','#059669')}};
@@ -270,8 +291,9 @@ $('repXls').onclick=()=>{const h=fHist();if(!h.length)return toast('No records t
  const nm=Object.fromEntries(students.map(s=>[s.Roll_No,s.Student_Name])),sm={};
  h.forEach(r=>Object.entries(r.records).forEach(([k,v])=>{const s=sm[k]??={t:0,p:0,a:0,o:0};s.t++;v==='Present'?s.p++:v==='Absent'?s.a++:s.o++}));
  const wb=XLSX.utils.book_new();
- XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["Roll No","Name","Sessions","Present","Absent","OD","Attendance %"],...Object.entries(sm).map(([k,v])=>[k,nm[k]||'',v.t,v.p,v.a,v.o,Math.round((v.p+v.o)/v.t*100)])]),"Student Summary");
- XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["Date","Hour","Year","Section","Subject","Faculty","Unit","Chapter","Alloted","Taken","Present","Absent","OD"],...h.map(r=>{const v=Object.values(r.records);return[r.date,r.hour,r.year,r.section,r.subject,r.faculty,r.unit,r.chapter,r.alloted,r.taken,v.filter(x=>x==='Present').length,v.filter(x=>x==='Absent').length,v.filter(x=>x==='OD').length]})]),"Sessions");
+ const w1=XLSX.utils.aoa_to_sheet([["Roll No","Name","Sessions","Present","Absent","OD","Attendance %"],...Object.entries(sm).map(([k,v])=>[k,nm[k]||'',v.t,v.p,v.a,v.o,Math.round((v.p+v.o)/v.t*100)])]);tbl(w1,6);w1['!cols']=[14,30,10,10,10,8,14].map(wch=>({wch}));
+ const w2=XLSX.utils.aoa_to_sheet([["Date","Hour","Year","Section","Subject","Faculty","Unit","Chapter","Alloted","Taken","Present","Absent","OD"],...h.map(r=>{const v=Object.values(r.records);return[r.date,r.hour,r.year,r.section,r.subject,r.faculty,r.unit,r.chapter,r.alloted,r.taken,v.filter(x=>x==='Present').length,v.filter(x=>x==='Absent').length,v.filter(x=>x==='OD').length]})]);tbl(w2,-1);w2['!cols']=[12,7,14,18,40,22,10,10,9,8,9,9,6].map(wch=>({wch}));
+ XLSX.utils.book_append_sheet(wb,w1,"Student Summary");XLSX.utils.book_append_sheet(wb,w2,"Sessions");
  XLSX.writeFile(wb,`RLIMS_Attendance_Report_${new Date().toISOString().slice(0,10)}.xlsx`)};
 $('clrHist').onclick=()=>{if(confirm('Delete ALL saved attendance records from this browser?')){hist=[];save('rlims_hist_v1',hist);renderDash();lpHint()}};
 
@@ -294,10 +316,44 @@ $('staCnt').textContent=Object.keys(staff).length;
 // Drive
 $('url').value=url;$('urlBtn').onclick=()=>{url=$('url').value.trim()||DEF_URL;save('rlims_drive_url',url);toast('Integration URL updated ✔','#0284c7')};
 
+// Lesson plans
+let plans=load('rlims_lp_v1',{}),pend=[];
+const lab=(p,v)=>new RegExp('^'+p,'i').test(v)?v:p+' '+v,nz=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,''),PK=()=>$('year').value+'|'+$('subj').value;
+const opts=()=>Object.keys(C).flatMap(y=>C[y].map(c=>`${y}|${c[0]}`));
+function parsePlan(a,fn){const T=v=>String(v??'').trim();const hi=a.findIndex(r=>/unit/i.test(T(r[0]))&&r.some(x=>/topic/i.test(T(x))));
+ if(hi<0)return{err:'Header row (Unit No, Chapter No, Topic, Hour) not found'};
+ const h=a[hi].map(x=>T(x).toLowerCase()),[iu,ic,it,ih]=['unit','chapter','topic','hour'].map(k=>h.findIndex(x=>x.includes(k)));
+ let code='',subject='',faculty='';
+ a.slice(0,hi).forEach(r=>r.forEach(x=>{const t=T(x);if(!t)return;const m=t.match(/faculty\s*:?\s*(.+)/i);if(m&&!faculty)faculty=m[1].trim();else if(!subject){const p=t.split('|').map(z=>z.trim());if(p.length>1){code=p[0];subject=p[1]}else subject=t}}));
+ let u='';const rows=[];a.slice(hi+1).forEach(r=>{if(T(r[iu]))u=T(r[iu]);const tp=T(r[it]),ch=T(r[ic]);if(!tp&&!ch)return;rows.push({unit:u,chapter:ch,topic:tp,hour:parseFloat(r[ih])||1})});
+ return rows.length?{code,subject:subject||fn.replace(/\.\w+$/,''),faculty,rows}:{err:'No topic rows found'}}
+function guess(p){for(const y in C)for(const c of C[y]){const n=nz(c[0]);if((nz(p.subject)&&n.includes(nz(p.subject)))||(p.code&&n.startsWith(nz(p.code))))return y+'|'+c[0]}return''}
+function chapters(pl){const m=new Map();pl.rows.forEach(r=>{const k=r.unit+'|'+r.chapter;if(!m.has(k))m.set(k,{unit:r.unit,chapter:r.chapter,topic:r.topic,hour:0});else m.get(k).topic+='; '+r.topic;m.get(k).hour+=r.hour});return[...m.values()]}
+const chTaken=(y,sj,sc,u,c)=>hist.filter(r=>r.year===y&&r.subject===sj&&r.section===sc&&r.unit===u&&r.chapter===c).reduce((a,r)=>a+(+r.taken||0),0);
+function pickRefresh(auto){const pl=plans[PK()],box=$('lpPickBox');if(!pl){box.classList.add('hidden');if(auto)$('lpTopic').value='';return}
+ const y=$('year').value,sj=$('subj').value,sc=$('sec').value,sel=$('lpPick').value;let nx=-1;
+ $('lpPick').innerHTML=chapters(pl).map((c,i)=>{const t=chTaken(y,sj,sc,lab('Unit',c.unit),lab('Chapter',c.chapter)),d=t>=c.hour;if(!d&&nx<0)nx=i;return `<option value="${i}">${d?'✔ ':''}${esc(lab('Unit',c.unit))} · ${esc(lab('Chapter',c.chapter))} · ${esc(c.topic)} (${t}/${c.hour}h)</option>`}).join('');
+ box.classList.remove('hidden');if(auto){$('lpPick').value=nx<0?0:nx;applyPick()}else if(sel)$('lpPick').value=sel}
+function applyPick(){const pl=plans[PK()];if(!pl)return;const c=chapters(pl)[$('lpPick').value];if(!c)return;
+ $('lpUnit').value=lab('Unit',c.unit);$('lpCh').value=lab('Chapter',c.chapter);$('lpAl').value=c.hour;$('lpTopic').value=c.topic}
+$('lpPick').onchange=applyPick;$('lpNext').onclick=()=>pickRefresh(true);
+function renderPend(){const o=opts();$('lpPend').innerHTML=pend.map((x,i)=>`<div class="border-2 border-pink-200 rounded-xl p-3 bg-pink-50/40"><div class="flex justify-between gap-2"><div><b>${esc(x.p.code)} ${esc(x.p.subject)}</b><div class="text-sm text-slate-600">${esc(x.p.faculty||'—')} · ${x.p.rows.length} topics · ${x.p.rows.reduce((a,r)=>a+r.hour,0)} hrs</div></div><button data-rm="${i}" class="text-rose-500 font-bold">✕</button></div><label class="text-sm font-bold text-pink-700">Map to subject</label><select data-mp="${i}" class="inp"><option value="">— choose subject —</option>${o.map(v=>`<option value="${esc(v)}" ${v===x.map?'selected':''}>${esc(v.replace('|',' – '))}</option>`).join('')}</select></div>`).join('')+(pend.length?`<button id="lpOk" class="btn bg-pink-600">Import ${pend.length} lesson plan(s)</button>`:'');
+ $$('[data-rm]').forEach(b=>b.onclick=()=>{pend.splice(+b.dataset.rm,1);renderPend()});
+ $$('[data-mp]').forEach(s=>s.onchange=()=>pend[+s.dataset.mp].map=s.value);
+ if(pend.length)$('lpOk').onclick=()=>{if(pend.some(x=>!x.map))return toast('Choose a subject for every file','#e11d48');pend.forEach(x=>plans[x.map]=x.p);save('rlims_lp_v1',plans);toast(`${pend.length} lesson plan(s) imported ✔`,'#db2777');pend=[];renderPend();renderPlans();pickRefresh(true)}}
+function renderPlans(){const k=Object.keys(plans);$('lpCnt').textContent=k.length;
+ $('lpList').innerHTML=k.map(key=>{const p=plans[key];return `<details class="border rounded-xl p-3"><summary class="cursor-pointer font-bold text-indigo-800">${esc(key.replace('|',' – '))} <span class="text-slate-500 font-normal text-sm">· ${esc(p.faculty||'')} · ${p.rows.length} topics · ${p.rows.reduce((a,r)=>a+r.hour,0)} hrs</span> <button data-dp="${esc(key)}" class="text-rose-500 ml-2 text-sm">Delete</button></summary><div class="max-h-64 overflow-y-auto mt-2"><table class="w-full text-sm text-center"><thead class="bg-pink-50"><tr><th class="p-1">Unit</th><th>Chapter</th><th class="text-left">Topic</th><th>Hr</th></tr></thead><tbody>${p.rows.map(r=>`<tr class="border-t"><td>${esc(r.unit)}</td><td>${esc(r.chapter)}</td><td class="text-left p-1">${esc(r.topic)}</td><td>${r.hour}</td></tr>`).join('')}</tbody></table></div></details>`}).join('')||'<p class="text-slate-400 text-sm">No lesson plans imported yet.</p>';
+ $$('[data-dp]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();if(confirm('Delete this lesson plan?')){delete plans[b.dataset.dp];save('rlims_lp_v1',plans);renderPlans();pickRefresh(true)}})}
+$('lpFile').onchange=e=>{[...e.target.files].forEach(f=>{const r=new FileReader();r.onload=ev=>{try{const wb=XLSX.read(ev.target.result,{type:'binary'}),a=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''}),p=parsePlan(a,f.name);if(p.err)return toast(f.name+': '+p.err,'#e11d48');pend.push({p,map:guess(p)});renderPend()}catch(x){toast(f.name+': could not read file','#e11d48')}};r.readAsBinaryString(f)});e.target.value=''};
+$('tplBtn').onclick=()=>{const aoa=[["25MB000 | SUBJECT NAME | LESSON PLAN","","",""],["Visiting Faculty : Faculty Name","","",""],["Unit No","Chapter No","Topic","Hour"],[1,1,"Sample topic 1",1],["",2,"Sample topic 2",1],["",3,"Sample topic 3",2],[2,1,"Sample topic 4",1],["",2,"Sample topic 5",1],["",3,"Sample topic 6",1]];
+ const ws=XLSX.utils.aoa_to_sheet(aoa);paint(ws,(R,C)=>R===0?stl('FF3730A3','FFFFFFFF',14):R===1?stl('FFE0E7FF','FF312E81'):R===2?stl('FFDB2777','FFFFFFFF'):stl('FFFFFFFF','FF1E293B',11,false),true);
+ ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:3}},{s:{r:1,c:0},e:{r:1,c:3}},{s:{r:3,c:0},e:{r:5,c:0}},{s:{r:6,c:0},e:{r:8,c:0}}];ws['!cols']=[{wch:10},{wch:12},{wch:50},{wch:8}];
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Lesson Plan");XLSX.writeFile(wb,'RLIMS_Lesson_Plan_Template.xlsx')};
+
 // Init
 $('date').valueAsDate=new Date();
 setInterval(()=>$('clock').textContent=new Date().toLocaleString('en-IN',{weekday:'short',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}),1000);
-yearChange();renderStudents();
+yearChange();renderStudents();renderPlans();
 </script>
 </body>
 </html>
