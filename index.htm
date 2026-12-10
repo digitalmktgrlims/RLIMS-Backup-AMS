@@ -21,7 +21,7 @@ body{background:linear-gradient(135deg,#eef2ff 0%,#fdf2f8 50%,#ecfeff 100%);back
  <div class="container mx-auto px-6 flex flex-wrap items-center justify-between gap-3">
   <div>
    <h1 class="text-2xl md:text-3xl font-extrabold">R L Institute of Management Studies | 2026-27</h1>
-   <p class="text-indigo-100 text-sm mt-1">Attendance & Lesson Plan System · MBA I Year & MBA II Year · ODD Semester</p>
+   <p class="text-indigo-100 text-sm mt-1">Attendance & Lesson Plan System · MBA I Year & MBA II Year · EVEN Semester</p>
   </div>
   <div class="bg-white/15 backdrop-blur rounded-xl px-4 py-2 text-sm font-semibold" id="clock"></div>
  </div>
@@ -147,12 +147,12 @@ body{background:linear-gradient(135deg,#eef2ff 0%,#fdf2f8 50%,#ecfeff 100%);back
 const $=id=>document.getElementById(id),$$=s=>[...document.querySelectorAll(s)];
 const DEF_URL="https://script.google.com/macros/s/AKfycbzCJ1z9pKVIBG0Me8NjvEV9QfgRlaI9JdW2P3reyN0wpuSukLGzIUuBmCF_B43iNv2a5A/exec";
 const ACT=["French","Hindi","Library","PET","Mentoring","CIS-1","CIS-3","Guest Lecture","IV","Seminar","Presentation","Outbound Learning","Others","Power BI Training","Microsoft Excel Training"];
-// [subject, faculty, section] ; section "Combined" = core
-const C={"MBA I Year":[["Financial Reporting and Managerial Decision","Dr Subramanian"],["Behavioural Dynamics in Organization","Dr Pugalanthi"],["Circular Economy and Managerial Economics","Dr Abraham"],["Data & Decision Science for Business","Dr Sivajothi"],["Legal Framework for Business Operations","Dr Karthik Babu"],["Digital Leadership And Technology Management - 1","Dr Sekar"],["Professional Executive Grooming - 1","Prof Selvam"]],
-"MBA II Year":[["Strategic Management","Dr Pugalanthi","Combined"],["Entrepreneurship Skill Development","Dr Sekar","Combined"],["Business Optimisation Techniques","Dr Karthik Babu","Combined"],
-["Digital Banking, Strategic Management & Innovations in Banking","Dr Abraham","Digital Business"],["Fundamentals of Fintech & Blockchain","Dr Subramanian","Digital Business"],["Strategies for Digital Marketing & E-Business","Mr Prashanth","Digital Business"],["Cyber Security Management","Dr Sekar","Digital Business"],["Integrated Marketing Communication","Dr Pugalanthi","Digital Business"],
-["Business Forecasting with Machine Learning","Dr Karthik Babu","Business Analytics"],["Financial Analytics","Prof Selvam","Business Analytics"],["Big Data Analytics","Dr Sivajothi","Business Analytics"],["Python Programming for Business","Dr Sivajothi","Business Analytics"],["Risk & Fraud analytics","Dr Subramanian","Business Analytics"],
-["Strategic Brand Management","Dr Pugalanthi","General Management"],["International Marketing","Dr Karthik Babu","General Management"],["Mental Health, Well-being and Sustainable HRM","Dr Abraham","General Management"],["Supply Chain Management","Dr Selvam","General Management"],["Crisis Leadership & Management","Dr Subramanian","General Management"]]};
+// [subject, faculty, mode] ; MBA I: mode "Combined" = both sections together. MBA II: mode = specialization ("Combined" = core)
+const C={"MBA I Year":[["Corporate Financial Management","Dr M Subramanian","Combined"],["Marketing for Sales Excellence","Dr S Pugalanthi"],["Sustainable Human Resource Management","Dr D Abraham Pradeep"],["Data Analytics for Business","Dr R Sivajothi"],["Business Research and Analysis","Dr K S Karthik Babu"],["Digital Leadership And Technology Management - II","Dr S Sekar"],["Professional Executive Grooming - II","Prof P Selvam","Combined"],["Course of Independent Study - II",""],["Business News & Current Affairs - II","Dr M Subramanian","Combined"],["Data Driven Operations Management","Dr K S Karthik Babu","Combined"]],
+"MBA II Year":[["Indian Knowledge System & ESG Reporting","Dr M Subramanian","Combined"],["Capstone Project","","Combined"],
+["Elective 6 – Digital Finance","Prof P Selvam","Digital Business"],["Elective 7 – Marketing and Management of EdTech Product & Services","Dr K S Karthik Babu","Digital Business"],["Elective 8 – The Anatomy of Fraud","Prof P Selvam","Digital Business"],
+["Elective 6 – Deep Learning & AI","Dr R Sivajothi","Business Analytics"],["Elective 7 – Spreadsheet Models for Business Decision Problems","Dr S Sekar","Business Analytics"],["Elective 8 – Supply Chain Analytics","Mr Gowtham","Business Analytics"],
+["Elective 6 – Leadership Development & Management","Dr D Abraham Pradeep","General Management"],["Elective 7 – Logistics Management","Dr K S Karthik Babu","General Management"],["Elective 8 – Retail Marketing Management","Dr S Pugalanthi","General Management"]]};
 const RAW=[
 ["MBA I Year","Section A",`26501 DEECKSITHA AP|26502 HARINI S|26504 KAVINIKA M|26505 MAHALAKSHMI S|26506 SANTHOSHINI S|26507 SOUNDARIYA K|26509 SUKI SIVARANJANI M|26510 ASUTOSH KUMAR T K|26512 HARISH SATHYA K A|26514 KARTHIKEYAN H|26517 MANOJ T|26518 NAGARAJAN N|26519 PRASANTH Y|26525 SHANMUGARAJ G|26526 SHIRISH KUMAR S|26527 SHYLESH KISHORE M|26532 SANJAY S|26533 VISHNU P|26534 BHUVANESHWARI L|26535 KISHORERAJ S|26536 MOHAMED ASHIK N`],
 ["MBA I Year","Section B",`26503 HARRINE S|26508 SOWMIYA KARTHIGA S|26511 DEEPAKKUMAR R|26513 HEMA CHANDRAN V|26515 KARUPPASAMY S|26516 KATHEESWAR|26520 RISHIKESH P|26522 SAKTHI PRAVEEN RAJ M|26523 SAKTHIVEL KUMARAN P|26524 SAMRITHEESH L|26528 SIVAKUMAR A|26531 VISHAL CV`],
@@ -178,14 +178,14 @@ $$('.tabb').forEach(b=>b.onclick=()=>{$$('.tab').forEach(t=>t.classList.add('hid
 function yearChange(){const y=$('year').value,s=$('subj');s.innerHTML='';
  const grp=(l,items)=>{const g=document.createElement('optgroup');g.label=l;items.forEach(i=>{const o=document.createElement('option');o.value=o.textContent=i;g.appendChild(o)});s.appendChild(g)};
  const cs=C[y];
- if(y==="MBA II Year"){grp("Core Courses (Combined)",cs.filter(c=>c[2]==="Combined").map(c=>c[0]));grp("Electives",cs.filter(c=>c[2]!=="Combined").map(c=>c[0]))}
+ if(y==="MBA II Year"){grp("Core Courses (Combined)",cs.filter(c=>c[2]==="Combined").map(c=>c[0]));grp("Electives (6–8)",cs.filter(c=>c[2]!=="Combined").map(c=>c[0]))}
  else grp("Subject Courses",cs.map(c=>c[0]));
  grp("Common Events / Activities",ACT);subjChange()}
 function subjChange(){const y=$('year').value,sj=$('subj').value,sec=$('sec'),f=$('fac'),act=isAct(sj),c=course(y,sj);sec.innerHTML='';
  if(act){f.value='';f.readOnly=false;f.placeholder='Enter Coordinator / Speaker'}
- else{f.readOnly=!!c;f.value=staff[y+'|'+sj]||(c?c[1]:'')}
+ else{f.readOnly=!!(c&&c[1]);f.placeholder='Faculty name';f.value=staff[y+'|'+sj]||(c?c[1]:'')}
  const add=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t||v;sec.appendChild(o);return o};
- if(y==="MBA I Year"){$('secLbl').textContent='Section';["Section A","Section B"].forEach(v=>add(v));if(act)add("Combined")}
+ if(y==="MBA I Year"){$('secLbl').textContent='Section';if(c&&c[2]==="Combined")add("Combined","Combined (Section A + B)");else{["Section A","Section B"].forEach(v=>add(v));if(act)add("Combined")}}
  else{$('secLbl').textContent='Specialization / Entry';
   if(act||(c&&c[2]==="Combined"))add("Combined","Combined (All Specializations)");
   else["General Management","Digital Business","Business Analytics","Combined"].forEach(v=>{const o=add(v);if(c&&c[2]===v)o.selected=true})}
