@@ -1,789 +1,303 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RLIMS - Attendance & Lesson Plan Management System</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- SheetJS for Excel Operations -->
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RLIMS Attendance & Lesson Plan System</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+body{background:linear-gradient(135deg,#eef2ff 0%,#fdf2f8 50%,#ecfeff 100%);background-attachment:fixed}
+.tab-on{background:linear-gradient(135deg,#4f46e5,#db2777);color:#fff;box-shadow:0 4px 14px #4f46e555}
+.inp{width:100%;border:2px solid #e0e7ff;border-radius:.75rem;padding:.5rem .75rem;background:#fff;transition:.15s}
+.inp:focus{outline:none;border-color:#6366f1;box-shadow:0 0 0 3px #6366f133}
+.btn{font-weight:700;color:#fff;padding:.6rem 1.1rem;border-radius:.75rem;box-shadow:0 3px 10px #0002;transition:.15s}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.08)}
+.toast{position:fixed;bottom:1.5rem;right:1.5rem;z-index:50;padding:.8rem 1.2rem;border-radius:.8rem;color:#fff;font-weight:600;box-shadow:0 8px 24px #0004}
+</style>
 </head>
-<body class="bg-gray-100 min-h-screen font-sans">
-
-    <!-- Header -->
-    <header class="bg-blue-900 text-white py-6 shadow-md">
-        <div class="container mx-auto px-6">
-            <h1 class="text-3xl font-bold">R L Institute of Management Studies | 2026-27</h1>
-            <p class="text-blue-200 text-sm mt-1">Attendance & Lesson Plan Management System - MBA I Year & MBA II Year | ODD Semester</p>
-        </div>
-    </header>
-
-    <main class="container mx-auto px-6 py-8">
-        <!-- Navigation Tabs -->
-        <div class="flex border-b border-gray-300 bg-white rounded-t-lg shadow-sm overflow-x-auto">
-            <button onclick="switchTab('attendanceTab')" id="btn-attendanceTab" class="tab-btn px-6 py-3 font-semibold text-blue-900 border-b-2 border-blue-900 whitespace-nowrap">Mark Attendance & Lesson Plan</button>
-            <button onclick="switchTab('studentTab')" id="btn-studentTab" class="tab-btn px-6 py-3 font-semibold text-gray-500 hover:text-blue-900 whitespace-nowrap">Student Roster / Import</button>
-            <button onclick="switchTab('staffTab')" id="btn-staffTab" class="tab-btn px-6 py-3 font-semibold text-gray-500 hover:text-blue-900 whitespace-nowrap">Staff Bulk Import</button>
-            <button onclick="switchTab('driveTab')" id="btn-driveTab" class="tab-btn px-6 py-3 font-semibold text-gray-500 hover:text-blue-900 whitespace-nowrap">Google Drive Sync</button>
-        </div>
-
-        <div class="bg-white p-6 rounded-b-lg shadow-md min-h-[500px]">
-
-            <!-- TAB 1: MARK ATTENDANCE & LESSON PLAN -->
-            <div id="attendanceTab" class="tab-content">
-                <h2 class="text-xl font-bold text-gray-800 mb-4">Daily Attendance & Lesson Plan Entry</h2>
-
-                <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6 bg-gray-50 p-4 rounded-lg border">
-                    <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">Academic Year</label>
-                        <select id="attYear" onchange="handleYearChange()" class="w-full border rounded px-3 py-2 bg-white">
-                            <option value="MBA I Year">MBA I Year</option>
-                            <option value="MBA II Year">MBA II Year</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">Subject / Activity</label>
-                        <select id="attSubject" onchange="handleSubjectChange()" class="w-full border rounded px-3 py-2 bg-white">
-                            <!-- Dynamically populated -->
-                        </select>
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1" id="sectionLabel">Section / Specialization</label>
-                        <select id="attSection" class="w-full border rounded px-3 py-2 bg-white">
-                            <!-- Dynamically populated -->
-                        </select>
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">Hour / Period</label>
-                        <select id="attHour" onchange="handleHourChange()" class="w-full border rounded px-3 py-2 bg-white font-semibold">
-                            <option value="1">Hour 1</option>
-                            <option value="2">Hour 2</option>
-                            <option value="3">Hour 3</option>
-                            <option value="4">Hour 4</option>
-                            <option value="5">Hour 5</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">Faculty / Coordinator</label>
-                        <input type="text" id="attFaculty" placeholder="Faculty Name" class="w-full border rounded px-3 py-2 bg-white text-gray-800 font-medium">
-                    </div>
-
-                    <div class="md:col-span-5 grid grid-cols-1 md:grid-cols-2 gap-4 mt-1">
-                        <div>
-                            <label class="block text-sm font-semibold text-gray-700 mb-1">Date</label>
-                            <input type="date" id="attDate" class="w-full border rounded px-3 py-2 bg-white">
-                        </div>
-                        <div class="flex items-end">
-                            <button onclick="loadStudentRoster()" class="w-full bg-blue-800 hover:bg-blue-900 text-white font-semibold py-2 px-4 rounded shadow">
-                                Load Student Roster
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- LESSON PLAN CARD (Design Matched to Image) -->
-                <div id="lessonPlanContainer" class="mb-6 rounded-lg overflow-hidden border border-blue-300 shadow-sm">
-                    <div class="bg-blue-900 text-white font-bold text-center py-2 text-base tracking-wide uppercase">
-                        LESSON PLAN
-                    </div>
-                    <div class="h-1 bg-amber-500"></div>
-                    <div class="p-3 bg-white overflow-x-auto">
-                        <table class="w-full border-collapse border border-blue-400 text-center text-sm">
-                            <thead>
-                                <tr class="bg-gray-100 text-gray-800 font-bold border-b border-blue-400">
-                                    <th class="border border-blue-400 p-2.5 w-1/4">Unit</th>
-                                    <th class="border border-blue-400 p-2.5 w-1/4">Chapter No</th>
-                                    <th class="border border-blue-400 p-2.5 w-1/4">Hour's Alloted</th>
-                                    <th class="border border-blue-400 p-2.5 w-1/4">Hour's Taken</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td class="border border-blue-400 p-2">
-                                        <input type="text" id="lpUnit" placeholder="e.g. Unit I" class="w-full text-center border-none focus:ring-1 focus:ring-blue-500 rounded p-1 font-medium text-gray-800">
-                                    </td>
-                                    <td class="border border-blue-400 p-2">
-                                        <input type="text" id="lpChapter" placeholder="e.g. Chapter 2" class="w-full text-center border-none focus:ring-1 focus:ring-blue-500 rounded p-1 font-medium text-gray-800">
-                                    </td>
-                                    <td class="border border-blue-400 p-2">
-                                        <input type="number" id="lpHoursAlloted" placeholder="e.g. 4" class="w-full text-center border-none focus:ring-1 focus:ring-blue-500 rounded p-1 font-medium text-gray-800">
-                                    </td>
-                                    <td class="border border-blue-400 p-2 font-bold text-blue-900">
-                                        <input type="number" id="lpHoursTaken" value="1" class="w-full text-center border-none focus:ring-1 focus:ring-blue-500 rounded p-1 font-bold text-blue-900">
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- Student List Table -->
-                <div id="rosterContainer" class="hidden">
-                    <div class="flex flex-col sm:flex-row justify-between items-center mb-3 gap-2">
-                        <h3 class="text-lg font-bold text-gray-700" id="rosterHeader">Student Roster</h3>
-                        <div class="space-x-2">
-                            <button onclick="markAll('Present')" class="text-xs bg-green-100 text-green-800 px-3 py-1.5 rounded font-semibold hover:bg-green-200">Mark All Present</button>
-                            <button onclick="markAll('Absent')" class="text-xs bg-red-100 text-red-800 px-3 py-1.5 rounded font-semibold hover:bg-red-200">Mark All Absent</button>
-                            <button onclick="markAll('OD')" class="text-xs bg-amber-100 text-amber-800 px-3 py-1.5 rounded font-semibold hover:bg-amber-200">Mark All OD</button>
-                        </div>
-                    </div>
-
-                    <table class="w-full border-collapse border border-gray-200 mb-6">
-                        <thead>
-                            <tr class="bg-gray-100 text-left text-sm font-semibold text-gray-700">
-                                <th class="border p-3 w-16 text-center">S.No</th>
-                                <th class="border p-3 w-1/6">Roll No</th>
-                                <th class="border p-3">Student Name</th>
-                                <th class="border p-3 text-center w-2/5">Attendance Status</th>
-                            </tr>
-                        </thead>
-                        <tbody id="studentRosterBody"></tbody>
-                    </table>
-
-                    <div class="flex flex-wrap gap-4">
-                        <button onclick="saveAndExportExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-6 rounded shadow flex items-center gap-2">
-                            <span>📥</span> Save Attendance & Lesson Plan as Excel (.xlsx)
-                        </button>
-                        <button onclick="uploadToDrive()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded shadow flex items-center gap-2">
-                            <span>☁️</span> Direct Upload to Google Drive
-                        </button>
-                    </div>
-                </div>
-
-                <div id="noRosterMsg" class="text-center py-10 text-gray-500">
-                    Select Academic Year, Subject/Activity, Section, and Hour, then click "Load Student Roster" to begin.
-                </div>
-            </div>
-
-            <!-- TAB 2: STUDENT ROSTER / BULK IMPORT -->
-            <div id="studentTab" class="tab-content hidden">
-                <h2 class="text-xl font-bold text-gray-800 mb-2">Student Database & Bulk Import</h2>
-                <p class="text-sm text-gray-600 mb-4">View current active students or upload a new Excel/CSV file to update student rosters.</p>
-
-                <div class="mb-6">
-                    <input type="file" id="studentFileInput" accept=".csv, .xlsx, .xls" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
-                </div>
-
-                <div id="studentPreviewContainer" class="hidden mb-6">
-                    <h3 class="font-bold text-gray-700 mb-2">New Import Preview:</h3>
-                    <div class="max-h-60 overflow-y-auto border rounded mb-4">
-                        <table class="w-full text-sm text-left">
-                            <thead class="bg-gray-100 sticky top-0">
-                                <tr id="studentPreviewHeader"></tr>
-                            </thead>
-                            <tbody id="studentPreviewBody"></tbody>
-                        </table>
-                    </div>
-                    <button onclick="confirmStudentImport()" class="bg-blue-900 hover:bg-blue-800 text-white font-bold py-2 px-6 rounded">Confirm Student Import</button>
-                </div>
-
-                <h3 class="font-bold text-gray-700 mb-2">Current Loaded Students (<span id="totalStudentsCount">0</span>)</h3>
-                <div class="max-h-96 overflow-y-auto border rounded">
-                    <table class="w-full text-sm text-left">
-                        <thead class="bg-gray-100 sticky top-0">
-                            <tr>
-                                <th class="p-2 border">Roll No</th>
-                                <th class="p-2 border">Name</th>
-                                <th class="p-2 border">Year</th>
-                                <th class="p-2 border">Section / Specialization</th>
-                            </tr>
-                        </thead>
-                        <tbody id="currentStudentsBody"></tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- TAB 3: STAFF BULK IMPORT -->
-            <div id="staffTab" class="tab-content hidden">
-                <h2 class="text-xl font-bold text-gray-800 mb-2">Staff & Subject Mapping</h2>
-                <p class="text-sm text-gray-600 mb-4">Upload faculty details mapped to subjects and academic year.</p>
-
-                <div class="bg-blue-50 border-l-4 border-blue-800 p-4 mb-6 text-sm text-blue-900">
-                    <p class="font-bold mb-1">Required File Columns:</p>
-                    <code class="bg-white px-2 py-1 rounded border">Staff_ID</code>,
-                    <code class="bg-white px-2 py-1 rounded border">Staff_Name</code>,
-                    <code class="bg-white px-2 py-1 rounded border">Subject</code>,
-                    <code class="bg-white px-2 py-1 rounded border">Year</code> (<code>MBA I Year</code> / <code>MBA II Year</code>)
-                </div>
-
-                <div class="mb-6">
-                    <input type="file" id="staffFileInput" accept=".csv, .xlsx, .xls" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
-                </div>
-
-                <div id="staffPreviewContainer" class="hidden">
-                    <h3 class="font-bold text-gray-700 mb-2">Data Preview:</h3>
-                    <div class="max-h-60 overflow-y-auto border rounded mb-4">
-                        <table class="w-full text-sm text-left">
-                            <thead class="bg-gray-100 sticky top-0">
-                                <tr id="staffPreviewHeader"></tr>
-                            </thead>
-                            <tbody id="staffPreviewBody"></tbody>
-                        </table>
-                    </div>
-                    <button onclick="confirmStaffImport()" class="bg-blue-900 hover:bg-blue-800 text-white font-bold py-2 px-6 rounded">Confirm Staff Import</button>
-                </div>
-            </div>
-
-            <!-- TAB 4: GOOGLE DRIVE LINK -->
-            <div id="driveTab" class="tab-content hidden">
-                <h2 class="text-xl font-bold text-gray-800 mb-2">Google Drive Integration</h2>
-                <p class="text-sm text-gray-600 mb-4">Connected Google Apps Script Web App Endpoint for direct cloud exports.</p>
-
-                <div class="bg-gray-50 p-4 rounded border space-y-4 max-w-2xl">
-                    <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">Google Apps Script Web App URL</label>
-                        <input type="text" id="scriptUrl" class="w-full border rounded px-3 py-2 text-sm">
-                    </div>
-                    <button onclick="saveDriveSettings()" class="bg-blue-900 hover:bg-blue-800 text-white font-semibold py-2 px-4 rounded text-sm">Update Integration URL</button>
-                </div>
-            </div>
-
-        </div>
-    </main>
-
-    <!-- JavaScript Logic -->
-    <script>
-        const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzCJ1z9pKVIBG0Me8NjvEV9QfgRlaI9JdW2P3reyN0wpuSukLGzIUuBmCF_B43iNv2a5A/exec";
-
-        // Common Activities List
-        const COMMON_ACTIVITIES = ["French", "Hindi", "Library", "PET", "Mentoring", "CIS-1", "CIS-3", "Guest Lecture", "IV", "Seminar", "Presentation", "Outbound Learning", "Others", "Power BI Training", "Microsoft Excel Training"];
-
-        // Subject & Faculty Database
-        const COURSE_MAPPING = {
-            "MBA I Year": [
-                { subject: "Financial Reporting and Managerial Decision", faculty: "Dr Subramanian", type: "General", section: "Section A" },
-                { subject: "Behavioural Dynamics in Organization", faculty: "Dr Pugalanthi", type: "General", section: "Section A" },
-                { subject: "Circular Economy and Managerial Economics", faculty: "Dr Abraham", type: "General", section: "Section A" },
-                { subject: "Data & Decision Science for Business", faculty: "Dr Sivajothi", type: "General", section: "Section A" },
-                { subject: "Legal Framework for Business Operations", faculty: "Dr Karthik Babu", type: "General", section: "Section A" },
-                { subject: "Digital Leadership And Technology Management - 1", faculty: "Dr Sekar", type: "General", section: "Section A" },
-                { subject: "Professional Executive Grooming - 1", faculty: "Prof Selvam", type: "General", section: "Section A" }
-            ],
-            "MBA II Year": [
-                // Core Courses
-                { subject: "Strategic Management", faculty: "Dr Pugalanthi", type: "Core", section: "Combined" },
-                { subject: "Entrepreneurship Skill Development", faculty: "Dr Sekar", type: "Core", section: "Combined" },
-                { subject: "Business Optimisation Techniques", faculty: "Dr Karthik Babu", type: "Core", section: "Combined" },
-
-                // Electives - Digital Business
-                { subject: "Digital Banking, Strategic Management & Innovations in Banking", faculty: "Dr Abraham", type: "Elective", section: "Digital Business" },
-                { subject: "Fundamentals of Fintech & Blockchain", faculty: "Dr Subramanian", type: "Elective", section: "Digital Business" },
-                { subject: "Strategies for Digital Marketing & E-Business", faculty: "Mr Prashanth", type: "Elective", section: "Digital Business" },
-                { subject: "Cyber Security Management", faculty: "Dr Sekar", type: "Elective", section: "Digital Business" },
-                { subject: "Integrated Marketing Communication", faculty: "Dr Pugalanthi", type: "Elective", section: "Digital Business" },
-
-                // Electives - Business Analytics
-                { subject: "Business Forecasting with Machine Learning", faculty: "Dr Karthik Babu", type: "Elective", section: "Business Analytics" },
-                { subject: "Financial Analytics", faculty: "Prof Selvam", type: "Elective", section: "Business Analytics" },
-                { subject: "Big Data Analytics", faculty: "Dr Sivajothi", type: "Elective", section: "Business Analytics" },
-                { subject: "Python Programming for Business", faculty: "Dr Sivajothi", type: "Elective", section: "Business Analytics" },
-                { subject: "Risk & Fraud analytics", faculty: "Dr Subramanian", type: "Elective", section: "Business Analytics" },
-
-                // Electives - General Management
-                { subject: "Strategic Brand Management", faculty: "Dr Pugalanthi", type: "Elective", section: "General Management" },
-                { subject: "International Marketing", faculty: "Dr Karthik Babu", type: "Elective", section: "General Management" },
-                { subject: "Mental Health, Well-being and Sustainable HRM", faculty: "Dr Abraham", type: "Elective", section: "General Management" },
-                { subject: "Supply Chain Management", faculty: "Dr Selvam", type: "Elective", section: "General Management" },
-                { subject: "Crisis Leadership & Management", faculty: "Dr Subramanian", type: "Elective", section: "General Management" }
-            ]
-        };
-
-        // Initial Student Dataset
-        const INITIAL_STUDENTS = [
-            // --- MBA I YEAR | SECTION A ---
-            { Roll_No: "26501", Student_Name: "DEECKSITHA AP", Year: "MBA I Year", Section_Specialization: "Section A" },
-            { Roll_No: "26502", Student_Name: "HARINI S", Year: "MBA I Year", Section_Specialization: "Section A" },
-            { Roll_No: "26504", Student_Name: "KAVINIKA M", Year: "MBA I Year", Section_Specialization: "Section A" },
-            { Roll_No: "26505", Student_Name: "MAHALAKSHMI S", Year: "MBA I Year", Section_Specialization: "Section A" },
-            { Roll_No: "26506", Student_Name: "SANTHOSHINI S", Year: "MBA I Year", Section_Specialization: "Section A" },
-            { Roll_No: "26507", Student_Name: "SOUNDARIYA K", Year: "MBA I Year", Section_Specialization: "Section A" },
-            { Roll_No: "26509", Student_Name: "SUKI SIVARANJANI M", Year: "MBA I Year", Section_Specialization: "Section A" },
-            { Roll_No: "26510", Student_Name: "ASUTOSH KUMAR T K", Year: "MBA I Year", Section_Specialization: "Section A" },
-            { Roll_No: "26512", Student_Name: "HARISH SATHYA K A", Year: "MBA I Year", Section_Specialization: "Section A" },
-            { Roll_No: "26514", Student_Name: "KARTHIKEYAN H", Year: "MBA I Year", Section_Specialization: "Section A" },
-            { Roll_No: "26517", Student_Name: "MANOJ T", Year: "MBA I Year", Section_Specialization: "Section A" },
-            { Roll_No: "26518", Student_Name: "NAGARAJAN N", Year: "MBA I Year", Section_Specialization: "Section A" },
-            { Roll_No: "26519", Student_Name: "PRASANTH Y", Year: "MBA I Year", Section_Specialization: "Section A" },
-            { Roll_No: "26525", Student_Name: "SHANMUGARAJ G", Year: "MBA I Year", Section_Specialization: "Section A" },
-            { Roll_No: "26526", Student_Name: "SHIRISH KUMAR S", Year: "MBA I Year", Section_Specialization: "Section A" },
-            { Roll_No: "26527", Student_Name: "SHYLESH KISHORE M", Year: "MBA I Year", Section_Specialization: "Section A" },
-            { Roll_No: "26532", Student_Name: "SANJAY S", Year: "MBA I Year", Section_Specialization: "Section A" },
-            { Roll_No: "26533", Student_Name: "VISHNU P", Year: "MBA I Year", Section_Specialization: "Section A" },
-            { Roll_No: "26534", Student_Name: "BHUVANESHWARI L", Year: "MBA I Year", Section_Specialization: "Section A" },
-            { Roll_No: "26535", Student_Name: "KISHORERAJ S", Year: "MBA I Year", Section_Specialization: "Section A" },
-            { Roll_No: "26536", Student_Name: "MOHAMED ASHIK N", Year: "MBA I Year", Section_Specialization: "Section A" },
-
-            // --- MBA I YEAR | SECTION B ---
-            { Roll_No: "26503", Student_Name: "HARRINE S", Year: "MBA I Year", Section_Specialization: "Section B" },
-            { Roll_No: "26508", Student_Name: "SOWMIYA KARTHIGA S", Year: "MBA I Year", Section_Specialization: "Section B" },
-            { Roll_No: "26511", Student_Name: "DEEPAKKUMAR R", Year: "MBA I Year", Section_Specialization: "Section B" },
-            { Roll_No: "26513", Student_Name: "HEMA CHANDRAN V", Year: "MBA I Year", Section_Specialization: "Section B" },
-            { Roll_No: "26515", Student_Name: "KARUPPASAMY S", Year: "MBA I Year", Section_Specialization: "Section B" },
-            { Roll_No: "26516", Student_Name: "KATHEESWAR", Year: "MBA I Year", Section_Specialization: "Section B" },
-            { Roll_No: "26520", Student_Name: "RISHIKESH P", Year: "MBA I Year", Section_Specialization: "Section B" },
-            { Roll_No: "26522", Student_Name: "SAKTHI PRAVEEN RAJ M", Year: "MBA I Year", Section_Specialization: "Section B" },
-            { Roll_No: "26523", Student_Name: "SAKTHIVEL KUMARAN P", Year: "MBA I Year", Section_Specialization: "Section B" },
-            { Roll_No: "26524", Student_Name: "SAMRITHEESH L", Year: "MBA I Year", Section_Specialization: "Section B" },
-            { Roll_No: "26528", Student_Name: "SIVAKUMAR A", Year: "MBA I Year", Section_Specialization: "Section B" },
-            { Roll_No: "26531", Student_Name: "VISHAL CV", Year: "MBA I Year", Section_Specialization: "Section B" },
-
-            // --- MBA II YEAR | General Management ---
-            { Roll_No: "25501", Student_Name: "DHARSHINI S", Year: "MBA II Year", Section_Specialization: "General Management" },
-            { Roll_No: "25504", Student_Name: "SHRI VHARSHINI V", Year: "MBA II Year", Section_Specialization: "General Management" },
-            { Roll_No: "25506", Student_Name: "AMUTHAVAN N", Year: "MBA II Year", Section_Specialization: "General Management" },
-            { Roll_No: "25508", Student_Name: "BALAJI S", Year: "MBA II Year", Section_Specialization: "General Management" },
-            { Roll_No: "25510", Student_Name: "DHARUN KISHORE M", Year: "MBA II Year", Section_Specialization: "General Management" },
-            { Roll_No: "25511", Student_Name: "DINESH KUMAR M", Year: "MBA II Year", Section_Specialization: "General Management" },
-            { Roll_No: "25512", Student_Name: "JADAN HARRY J", Year: "MBA II Year", Section_Specialization: "General Management" },
-            { Roll_No: "25513", Student_Name: "KAMARUL HASSAN A", Year: "MBA II Year", Section_Specialization: "General Management" },
-            { Roll_No: "25515", Student_Name: "MAHESH S", Year: "MBA II Year", Section_Specialization: "General Management" },
-            { Roll_No: "25516", Student_Name: "MANOJ BALA J", Year: "MBA II Year", Section_Specialization: "General Management" },
-            { Roll_No: "25519", Student_Name: "RAFEEQ RAJA C", Year: "MBA II Year", Section_Specialization: "General Management" },
-            { Roll_No: "25520", Student_Name: "SAKTHIVEL A", Year: "MBA II Year", Section_Specialization: "General Management" },
-            { Roll_No: "25523", Student_Name: "SRIDHARAN M", Year: "MBA II Year", Section_Specialization: "General Management" },
-            { Roll_No: "25526", Student_Name: "VENKATESH PRASAD R", Year: "MBA II Year", Section_Specialization: "General Management" },
-            { Roll_No: "25531", Student_Name: "SHARMILA DEVI B V", Year: "MBA II Year", Section_Specialization: "General Management" },
-            { Roll_No: "25533", Student_Name: "AMIRTHA T", Year: "MBA II Year", Section_Specialization: "General Management" },
-            { Roll_No: "25535", Student_Name: "SAKTHI A", Year: "MBA II Year", Section_Specialization: "General Management" },
-
-            // --- MBA II YEAR | Digital Business ---
-            { Roll_No: "25503", Student_Name: "SARIKA JEYA SRI J J", Year: "MBA II Year", Section_Specialization: "Digital Business" },
-            { Roll_No: "25509", Student_Name: "DHARSHAN A", Year: "MBA II Year", Section_Specialization: "Digital Business" },
-            { Roll_No: "25514", Student_Name: "KARUPPASAMY K", Year: "MBA II Year", Section_Specialization: "Digital Business" },
-            { Roll_No: "25517", Student_Name: "MUKESH J", Year: "MBA II Year", Section_Specialization: "Digital Business" },
-            { Roll_No: "25521", Student_Name: "SENBAGA GURU NIVAS J", Year: "MBA II Year", Section_Specialization: "Digital Business" },
-            { Roll_No: "25522", Student_Name: "SREENIVASAN V", Year: "MBA II Year", Section_Specialization: "Digital Business" },
-            { Roll_No: "25525", Student_Name: "TARUN NAIDU", Year: "MBA II Year", Section_Specialization: "Digital Business" },
-            { Roll_No: "25530", Student_Name: "SUDHARSHAN S", Year: "MBA II Year", Section_Specialization: "Digital Business" },
-            { Roll_No: "25532", Student_Name: "ARUL PRASATH D", Year: "MBA II Year", Section_Specialization: "Digital Business" },
-            { Roll_No: "25537", Student_Name: "AZHAGUMUTHU K", Year: "MBA II Year", Section_Specialization: "Digital Business" },
-
-            // --- MBA II YEAR | Business Analytics ---
-            { Roll_No: "25502", Student_Name: "JANANI M", Year: "MBA II Year", Section_Specialization: "Business Analytics" },
-            { Roll_No: "25505", Student_Name: "THREDHA S", Year: "MBA II Year", Section_Specialization: "Business Analytics" },
-            { Roll_No: "25507", Student_Name: "ANANTHAN M", Year: "MBA II Year", Section_Specialization: "Business Analytics" },
-            { Roll_No: "25518", Student_Name: "NAVEEN RAJ B", Year: "MBA II Year", Section_Specialization: "Business Analytics" },
-            { Roll_No: "25524", Student_Name: "SURYA U", Year: "MBA II Year", Section_Specialization: "Business Analytics" },
-            { Roll_No: "25527", Student_Name: "VIJAY KARTHIK", Year: "MBA II Year", Section_Specialization: "Business Analytics" },
-            { Roll_No: "25528", Student_Name: "PRAYAGA BIVIN", Year: "MBA II Year", Section_Specialization: "Business Analytics" },
-            { Roll_No: "25529", Student_Name: "VEERA GOKUL G", Year: "MBA II Year", Section_Specialization: "Business Analytics" },
-            { Roll_No: "25536", Student_Name: "TEJA ARAVIND K", Year: "MBA II Year", Section_Specialization: "Business Analytics" },
-            { Roll_No: "25534", Student_Name: "UDHAYAKUMAR B", Year: "MBA II Year", Section_Specialization: "Business Analytics" }
-        ];
-
-        // State Management
-        let studentsData = JSON.parse(localStorage.getItem('rlims_students_v5')) || INITIAL_STUDENTS;
-        let parsedStudentImport = [];
-        let parsedStaffImport = [];
-
-        localStorage.setItem('rlims_students_v5', JSON.stringify(studentsData));
-
-        document.addEventListener('DOMContentLoaded', () => {
-            document.getElementById('attDate').valueAsDate = new Date();
-
-            const activeUrl = localStorage.getItem('rlims_drive_url') || DEFAULT_SCRIPT_URL;
-            document.getElementById('scriptUrl').value = activeUrl;
-            localStorage.setItem('rlims_drive_url', activeUrl);
-
-            handleYearChange();
-            renderLoadedStudents();
-        });
-
-        // Tab Switching
-        function switchTab(tabId) {
-            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-            document.querySelectorAll('.tab-btn').forEach(el => {
-                el.classList.remove('text-blue-900', 'border-b-2', 'border-blue-900');
-                el.classList.add('text-gray-500');
-            });
-
-            document.getElementById(tabId).classList.remove('hidden');
-            const activeBtn = document.getElementById('btn-' + tabId);
-            activeBtn.classList.add('text-blue-900', 'border-b-2', 'border-blue-900');
-            activeBtn.classList.remove('text-gray-500');
-        }
-
-        function handleHourChange() {
-            const hr = document.getElementById('attHour').value;
-            const lpTaken = document.getElementById('lpHoursTaken');
-            if (lpTaken && !lpTaken.value) {
-                lpTaken.value = hr;
-            }
-        }
-
-        // Handle Year Switch & Dynamic Subject Population
-        function handleYearChange() {
-            const year = document.getElementById('attYear').value;
-            const subjSelect = document.getElementById('attSubject');
-            subjSelect.innerHTML = '';
-
-            const courses = COURSE_MAPPING[year] || [];
-
-            const courseGroup = document.createElement('optgroup');
-            courseGroup.label = "Subject Courses";
-
-            if (year === "MBA II Year") {
-                const coreGroup = document.createElement('optgroup');
-                coreGroup.label = "Core Courses (Combined)";
-                const electiveGroup = document.createElement('optgroup');
-                electiveGroup.label = "Electives";
-
-                courses.forEach(c => {
-                    const opt = document.createElement('option');
-                    opt.value = c.subject;
-                    opt.textContent = c.subject;
-                    if (c.type === "Core") {
-                        coreGroup.appendChild(opt);
-                    } else {
-                        electiveGroup.appendChild(opt);
-                    }
-                });
-                subjSelect.appendChild(coreGroup);
-                subjSelect.appendChild(electiveGroup);
-            } else {
-                courses.forEach(c => {
-                    const opt = document.createElement('option');
-                    opt.value = c.subject;
-                    opt.textContent = c.subject;
-                    courseGroup.appendChild(opt);
-                });
-                subjSelect.appendChild(courseGroup);
-            }
-
-            const commonGroup = document.createElement('optgroup');
-            commonGroup.label = "Common Events / Activities";
-            COMMON_ACTIVITIES.forEach(act => {
-                const opt = document.createElement('option');
-                opt.value = act;
-                opt.textContent = act;
-                commonGroup.appendChild(opt);
-            });
-            subjSelect.appendChild(commonGroup);
-
-            handleSubjectChange();
-        }
-
-        // Handle Subject Selection Change
-        function handleSubjectChange() {
-            const year = document.getElementById('attYear').value;
-            const selectedSubj = document.getElementById('attSubject').value;
-            const secSelect = document.getElementById('attSection');
-            const secLabel = document.getElementById('sectionLabel');
-            const facultyInput = document.getElementById('attFaculty');
-            secSelect.innerHTML = '';
-
-            const isCommonActivity = COMMON_ACTIVITIES.includes(selectedSubj);
-
-            if (isCommonActivity) {
-                facultyInput.value = "";
-                facultyInput.placeholder = "Enter Coordinator / Speaker";
-                facultyInput.readOnly = false;
-            } else {
-                facultyInput.readOnly = true;
-                const courseList = COURSE_MAPPING[year] || [];
-                const courseInfo = courseList.find(c => c.subject === selectedSubj);
-                facultyInput.value = courseInfo ? courseInfo.faculty : '';
-            }
-
-            if (year === "MBA I Year") {
-                secLabel.textContent = "Section";
-                ["Section A", "Section B", "Combined"].forEach(sec => {
-                    if (sec === "Combined" && !isCommonActivity) return;
-                    const opt = document.createElement('option');
-                    opt.value = sec;
-                    opt.textContent = sec;
-                    secSelect.appendChild(opt);
-                });
-            } else if (year === "MBA II Year") {
-                secLabel.textContent = "Specialization / Entry";
-                const courseList = COURSE_MAPPING[year] || [];
-                const courseInfo = courseList.find(c => c.subject === selectedSubj);
-
-                if (isCommonActivity || (courseInfo && courseInfo.type === "Core")) {
-                    const opt = document.createElement('option');
-                    opt.value = "Combined";
-                    opt.textContent = "Combined (All Specializations)";
-                    secSelect.appendChild(opt);
-                } else {
-                    ["General Management", "Digital Business", "Business Analytics", "Combined"].forEach(spec => {
-                        const opt = document.createElement('option');
-                        opt.value = spec;
-                        opt.textContent = spec;
-                        if (courseInfo && courseInfo.section === spec) {
-                            opt.selected = true;
-                        }
-                        secSelect.appendChild(opt);
-                    });
-                }
-            }
-        }
-
-        // Load Roster into UI Table
-        function loadStudentRoster() {
-            const year = document.getElementById('attYear').value;
-            const sec = document.getElementById('attSection').value;
-            const subject = document.getElementById('attSubject').value;
-            const hour = document.getElementById('attHour').value;
-
-            let filtered = [];
-            if (sec === "Combined") {
-                filtered = studentsData.filter(s => s.Year === year);
-            } else {
-                filtered = studentsData.filter(s =>
-                    s.Year === year &&
-                    s.Section_Specialization.toLowerCase() === sec.toLowerCase()
-                );
-            }
-
-            const body = document.getElementById('studentRosterBody');
-            body.innerHTML = '';
-
-            if (filtered.length === 0) {
-                alert(`No students found for ${year} - ${sec}.`);
-                document.getElementById('rosterContainer').classList.add('hidden');
-                document.getElementById('noRosterMsg').classList.remove('hidden');
-                return;
-            }
-
-            document.getElementById('rosterHeader').textContent = `${year} | ${subject} | ${sec} | Hour ${hour} (${filtered.length} Students)`;
-
-            filtered.forEach((s, idx) => {
-                const row = document.createElement('tr');
-                row.className = "hover:bg-gray-50 border-b";
-                row.innerHTML = `
-                    <td class="p-3 text-center text-gray-500 font-mono text-xs">${idx + 1}</td>
-                    <td class="p-3 font-semibold text-gray-700">${s.Roll_No}</td>
-                    <td class="p-3 font-medium">${s.Student_Name}</td>
-                    <td class="p-3 text-center space-x-4 sm:space-x-6">
-                        <label class="inline-flex items-center cursor-pointer">
-                            <input type="radio" name="status_${s.Roll_No}" value="Present" checked class="w-4 h-4 text-green-600 focus:ring-green-500">
-                            <span class="ml-1 text-xs text-green-700 font-semibold">Present</span>
-                        </label>
-                        <label class="inline-flex items-center cursor-pointer">
-                            <input type="radio" name="status_${s.Roll_No}" value="Absent" class="w-4 h-4 text-red-600 focus:ring-red-500">
-                            <span class="ml-1 text-xs text-red-700 font-semibold">Absent</span>
-                        </label>
-                        <label class="inline-flex items-center cursor-pointer">
-                            <input type="radio" name="status_${s.Roll_No}" value="OD" class="w-4 h-4 text-amber-600 focus:ring-amber-500">
-                            <span class="ml-1 text-xs text-amber-700 font-semibold">OD</span>
-                        </label>
-                    </td>
-                `;
-                body.appendChild(row);
-            });
-
-            document.getElementById('rosterContainer').classList.remove('hidden');
-            document.getElementById('noRosterMsg').classList.add('hidden');
-        }
-
-        function markAll(status) {
-            document.querySelectorAll(`input[type="radio"][value="${status}"]`).forEach(r => r.checked = true);
-        }
-
-        function renderLoadedStudents() {
-            const tbody = document.getElementById('currentStudentsBody');
-            tbody.innerHTML = '';
-            document.getElementById('totalStudentsCount').textContent = studentsData.length;
-
-            studentsData.forEach(s => {
-                const row = document.createElement('tr');
-                row.className = "border-b hover:bg-gray-50";
-                row.innerHTML = `
-                    <td class="p-2 font-mono">${s.Roll_No}</td>
-                    <td class="p-2">${s.Student_Name}</td>
-                    <td class="p-2">${s.Year}</td>
-                    <td class="p-2">${s.Section_Specialization}</td>
-                `;
-                tbody.appendChild(row);
-            });
-        }
-
-        // Helper: Build Structured Excel Workbook with Lesson Plan Included
-        function buildExcelWorkbook() {
-            const year = document.getElementById('attYear').value;
-            const sec = document.getElementById('attSection').value;
-            const subject = document.getElementById('attSubject').value || "Subject";
-            const hour = document.getElementById('attHour').value;
-            const date = document.getElementById('attDate').value;
-            const faculty = document.getElementById('attFaculty').value || "N/A";
-
-            // Lesson Plan values
-            const lpUnit = document.getElementById('lpUnit').value || "-";
-            const lpChapter = document.getElementById('lpChapter').value || "-";
-            const lpHoursAlloted = document.getElementById('lpHoursAlloted').value || "-";
-            const lpHoursTaken = document.getElementById('lpHoursTaken').value || "1";
-
-            let filtered = [];
-            if (sec === "Combined") {
-                filtered = studentsData.filter(s => s.Year === year);
-            } else {
-                filtered = studentsData.filter(s =>
-                    s.Year === year &&
-                    s.Section_Specialization.toLowerCase() === sec.toLowerCase()
-                );
-            }
-
-            if (filtered.length === 0) {
-                alert("Please click 'Load Student Roster' first before saving.");
-                return null;
-            }
-
-            const clean = (str) => str.replace(/[\/\\?%*:|"<>]/g, '').trim();
-            const fileNameBase = `${date}_${clean(subject)}_${clean(year)}_${clean(sec)}_${hour}`;
-            const fullFileName = `${fileNameBase}.xlsx`;
-
-            // Array of Arrays for SheetJS Header Format
-            const aoa = [
-                ["R L Institute of Management studies", "", "", ""],
-                [fileNameBase, "", "", ""],
-                ["Date: " + date + " | Hour: " + hour + " | Faculty: " + faculty, "", "", ""],
-                ["", "", "", ""],
-                ["LESSON PLAN", "", "", ""],
-                ["Unit", "Chapter No", "Hour's Alloted", "Hour's Taken"],
-                [lpUnit, lpChapter, lpHoursAlloted, lpHoursTaken],
-                ["", "", "", ""],
-                ["s.no", "roll no", "name", "attendance status (present / Absent / OD)"]
-            ];
-
-            filtered.forEach((s, idx) => {
-                const checkedRadio = document.querySelector(`input[name="status_${s.Roll_No}"]:checked`);
-                const status = checkedRadio ? checkedRadio.value : "Present";
-                aoa.push([
-                    idx + 1,
-                    s.Roll_No,
-                    s.Student_Name,
-                    status
-                ]);
-            });
-
-            const ws = XLSX.utils.aoa_to_sheet(aoa);
-
-            // Set Merged Range for Rows 1, 2, 3, and 5 across columns A to D
-            ws['!merges'] = [
-                { s: { r: 0, c: 0 }, e: { r: 0, c: 3 } }, // Row 1: Title
-                { s: { r: 1, c: 0 }, e: { r: 1, c: 3 } }, // Row 2: File Name
-                { s: { r: 2, c: 0 }, e: { r: 2, c: 3 } }, // Row 3: Metadata
-                { s: { r: 4, c: 0 }, e: { r: 4, c: 3 } }  // Row 5: LESSON PLAN Title
-            ];
-
-            // Alignment and style
-            ['A1', 'A2', 'A3', 'A5'].forEach(cellRef => {
-                if (ws[cellRef]) {
-                    ws[cellRef].s = {
-                        alignment: { horizontal: "center", vertical: "center" },
-                        font: { bold: true }
-                    };
-                }
-            });
-
-            // Column Widths
-            ws['!cols'] = [
-                { wch: 10 }, // s.no / Unit
-                { wch: 18 }, // roll no / Chapter No
-                { wch: 34 }, // name / Hour's Alloted
-                { wch: 38 }  // status / Hour's Taken
-            ];
-
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, "Attendance & Lesson Plan");
-
-            return { wb, fullFileName, fileNameBase };
-        }
-
-        // Export Local Excel File
-        function saveAndExportExcel() {
-            const res = buildExcelWorkbook();
-            if (!res) return;
-            XLSX.writeFile(res.wb, res.fullFileName);
-        }
-
-        // Upload Direct to Google Drive via Apps Script
-        function uploadToDrive() {
-            const url = localStorage.getItem('rlims_drive_url') || DEFAULT_SCRIPT_URL;
-            const res = buildExcelWorkbook();
-            if (!res) return;
-
-            const base64 = XLSX.write(res.wb, { bookType: 'xlsx', type: 'base64' });
-
-            fetch(url, {
-                method: 'POST',
-                mode: 'no-cors',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    fileName: res.fullFileName,
-                    mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                    fileData: base64
-                })
-            }).then(() => {
-                alert(`Attendance & Lesson Plan file "${res.fullFileName}" successfully uploaded to Google Drive!`);
-            }).catch(err => {
-                alert("Upload error: " + err);
-            });
-        }
-
-        // Student Bulk Import Handler
-        document.getElementById('studentFileInput').addEventListener('change', function(e) {
-            const file = e.target.files[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = function(evt) {
-                const wb = XLSX.read(evt.target.result, { type: 'binary' });
-                const ws = wb.Sheets[wb.SheetNames[0]];
-                parsedStudentImport = XLSX.utils.sheet_to_json(ws);
-
-                if (parsedStudentImport.length > 0) {
-                    renderPreview('studentPreviewHeader', 'studentPreviewBody', parsedStudentImport);
-                    document.getElementById('studentPreviewContainer').classList.remove('hidden');
-                }
-            };
-            reader.readAsBinaryString(file);
-        });
-
-        function confirmStudentImport() {
-            studentsData = parsedStudentImport;
-            localStorage.setItem('rlims_students_v5', JSON.stringify(studentsData));
-            renderLoadedStudents();
-            alert(`Successfully updated student database (${studentsData.length} students)!`);
-            handleYearChange();
-        }
-
-        function renderPreview(headerId, bodyId, data) {
-            const header = document.getElementById(headerId);
-            const body = document.getElementById(bodyId);
-            header.innerHTML = '';
-            body.innerHTML = '';
-
-            const keys = Object.keys(data[0]);
-            keys.forEach(k => {
-                const th = document.createElement('th');
-                th.className = "p-2 border";
-                th.textContent = k;
-                header.appendChild(th);
-            });
-
-            data.slice(0, 5).forEach(row => {
-                const tr = document.createElement('tr');
-                keys.forEach(k => {
-                    const td = document.createElement('td');
-                    td.className = "p-2 border";
-                    td.textContent = row[k] || '';
-                    tr.appendChild(td);
-                });
-                body.appendChild(tr);
-            });
-        }
-
-        function saveDriveSettings() {
-            const url = document.getElementById('scriptUrl').value.trim();
-            localStorage.setItem('rlims_drive_url', url);
-            alert("Google Drive Integration URL updated!");
-        }
-    </script>
+<body class="min-h-screen text-slate-800">
+<header class="text-white py-6 shadow-lg" style="background:linear-gradient(110deg,#1e1b4b,#4f46e5 45%,#db2777 80%,#f59e0b)">
+ <div class="container mx-auto px-6 flex flex-wrap items-center justify-between gap-3">
+  <div>
+   <h1 class="text-2xl md:text-3xl font-extrabold">R L Institute of Management Studies | 2026-27</h1>
+   <p class="text-indigo-100 text-sm mt-1">Attendance & Lesson Plan System · MBA I Year & MBA II Year · ODD Semester</p>
+  </div>
+  <div class="bg-white/15 backdrop-blur rounded-xl px-4 py-2 text-sm font-semibold" id="clock"></div>
+ </div>
+</header>
+
+<main class="container mx-auto px-4 md:px-6 py-6">
+ <nav class="flex gap-2 mb-5 overflow-x-auto pb-1">
+  <button data-t="attT" class="tabb tab-on px-5 py-2.5 rounded-xl font-bold whitespace-nowrap">✅ Mark Attendance</button>
+  <button data-t="dashT" class="tabb bg-white text-indigo-700 px-5 py-2.5 rounded-xl font-bold whitespace-nowrap shadow">📊 Dashboard & Reports</button>
+  <button data-t="stuT" class="tabb bg-white text-indigo-700 px-5 py-2.5 rounded-xl font-bold whitespace-nowrap shadow">🎓 Students</button>
+  <button data-t="staT" class="tabb bg-white text-indigo-700 px-5 py-2.5 rounded-xl font-bold whitespace-nowrap shadow">👩‍🏫 Staff Import</button>
+  <button data-t="drvT" class="tabb bg-white text-indigo-700 px-5 py-2.5 rounded-xl font-bold whitespace-nowrap shadow">☁️ Drive Sync</button>
+ </nav>
+
+ <!-- ATTENDANCE -->
+ <section id="attT" class="tab">
+  <div class="bg-white rounded-2xl shadow-lg p-5 mb-5 border-t-4 border-indigo-500">
+   <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+    <div><label class="text-sm font-bold text-indigo-700">Academic Year</label><select id="year" class="inp"><option>MBA I Year</option><option>MBA II Year</option></select></div>
+    <div><label class="text-sm font-bold text-indigo-700">Subject / Activity</label><select id="subj" class="inp"></select></div>
+    <div><label class="text-sm font-bold text-indigo-700" id="secLbl">Section</label><select id="sec" class="inp"></select></div>
+    <div><label class="text-sm font-bold text-indigo-700">Hour</label><select id="hour" class="inp"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+    <div><label class="text-sm font-bold text-indigo-700">Faculty / Coordinator</label><input id="fac" class="inp" placeholder="Faculty name"></div>
+    <div class="md:col-span-2"><label class="text-sm font-bold text-indigo-700">Date</label><input type="date" id="date" class="inp"></div>
+    <div class="md:col-span-3 flex items-end"><button id="loadBtn" class="btn w-full" style="background:linear-gradient(135deg,#4f46e5,#7c3aed)">Load Student Roster</button></div>
+   </div>
+  </div>
+
+  <div class="rounded-2xl overflow-hidden shadow-lg mb-5 border border-pink-200 bg-white">
+   <div class="text-white font-extrabold text-center py-2 tracking-wide" style="background:linear-gradient(90deg,#db2777,#f59e0b)">LESSON PLAN</div>
+   <div class="p-3 overflow-x-auto">
+    <table class="w-full text-center text-sm border-collapse">
+     <thead><tr class="bg-pink-50 text-pink-800"><th class="border border-pink-200 p-2">Unit</th><th class="border border-pink-200 p-2">Chapter No</th><th class="border border-pink-200 p-2">Hour's Alloted</th><th class="border border-pink-200 p-2">Hour's Taken</th></tr></thead>
+     <tbody><tr>
+      <td class="border border-pink-200 p-1"><input id="lpUnit" class="inp text-center" placeholder="e.g. Unit I"></td>
+      <td class="border border-pink-200 p-1"><input id="lpCh" class="inp text-center" placeholder="e.g. Chapter 2"></td>
+      <td class="border border-pink-200 p-1"><input type="number" min="0" id="lpAl" class="inp text-center" placeholder="e.g. 4"></td>
+      <td class="border border-pink-200 p-1"><input type="number" min="0" id="lpTk" value="1" class="inp text-center font-bold text-indigo-700"></td>
+     </tr></tbody>
+    </table>
+    <div id="lpHint" class="mt-3 text-sm"></div>
+   </div>
+  </div>
+
+  <div id="roster" class="hidden">
+   <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4" id="stats"></div>
+   <div class="bg-white rounded-2xl shadow-lg p-4">
+    <div class="flex flex-wrap gap-2 items-center justify-between mb-3">
+     <h3 class="font-extrabold text-indigo-800" id="rHead"></h3>
+     <div class="flex flex-wrap gap-2">
+      <input id="q" class="inp !w-48" placeholder="🔍 Search name / roll">
+      <button data-all="Present" class="btn !py-1.5 text-xs bg-emerald-500">All Present</button>
+      <button data-all="Absent" class="btn !py-1.5 text-xs bg-rose-500">All Absent</button>
+      <button data-all="OD" class="btn !py-1.5 text-xs bg-amber-500">All OD</button>
+      <button id="invBtn" class="btn !py-1.5 text-xs bg-slate-600">⇄ Invert P/A</button>
+    </div></div>
+    <div class="overflow-x-auto"><table class="w-full text-sm">
+     <thead><tr class="text-white text-left" style="background:linear-gradient(90deg,#4f46e5,#7c3aed)"><th class="p-2.5 w-14 text-center rounded-tl-lg">S.No</th><th class="p-2.5">Roll No</th><th class="p-2.5">Student Name</th><th class="p-2.5 text-center rounded-tr-lg">Status</th></tr></thead>
+     <tbody id="rbody"></tbody></table></div>
+    <div class="flex flex-wrap gap-3 mt-5">
+     <button id="saveRec" class="btn" style="background:linear-gradient(135deg,#0ea5e9,#2563eb)">💾 Save to Dashboard</button>
+     <button id="xlsBtn" class="btn" style="background:linear-gradient(135deg,#10b981,#059669)">📥 Download Excel</button>
+     <button id="upBtn" class="btn" style="background:linear-gradient(135deg,#6366f1,#4338ca)">☁️ Upload to Google Drive</button>
+     <button id="waBtn" class="btn" style="background:linear-gradient(135deg,#22c55e,#15803d)">📋 Copy Absentee Message</button>
+    </div>
+   </div>
+  </div>
+  <div id="empty" class="text-center py-12 text-slate-500 bg-white/70 rounded-2xl">Select year, subject, section and hour, then click <b>Load Student Roster</b>.</div>
+ </section>
+
+ <!-- DASHBOARD -->
+ <section id="dashT" class="tab hidden">
+  <div class="bg-white rounded-2xl shadow-lg p-5 mb-5 border-t-4 border-pink-500">
+   <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+    <div><label class="text-sm font-bold text-pink-700">Year</label><select id="fYear" class="inp"></select></div>
+    <div><label class="text-sm font-bold text-pink-700">Subject</label><select id="fSubj" class="inp"></select></div>
+    <div><label class="text-sm font-bold text-pink-700">From</label><input type="date" id="fFrom" class="inp"></div>
+    <div><label class="text-sm font-bold text-pink-700">To</label><input type="date" id="fTo" class="inp"></div>
+    <div class="flex items-end gap-2"><button id="repXls" class="btn w-full bg-emerald-600">📥 Report</button><button id="clrHist" class="btn bg-rose-500" title="Clear all saved records">🗑</button></div>
+   </div>
+  </div>
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5" id="dStats"></div>
+  <div class="grid lg:grid-cols-2 gap-5 mb-5">
+   <div class="bg-white rounded-2xl shadow-lg p-4"><h3 class="font-extrabold text-indigo-800 mb-3">📈 Lesson Plan Progress</h3><div id="lpProg" class="space-y-3 max-h-80 overflow-y-auto"></div></div>
+   <div class="bg-white rounded-2xl shadow-lg p-4"><h3 class="font-extrabold text-indigo-800 mb-3">🗓 Daily Attendance %</h3><div id="trend" class="flex items-end gap-1 h-56 overflow-x-auto"></div></div>
+  </div>
+  <div class="grid lg:grid-cols-2 gap-5">
+   <div class="bg-white rounded-2xl shadow-lg p-4"><h3 class="font-extrabold text-indigo-800 mb-1">🎓 Student-wise Attendance</h3><p class="text-xs text-slate-500 mb-2">OD counted as present. <span class="text-emerald-600 font-bold">≥85%</span> · <span class="text-amber-600 font-bold">75–84%</span> · <span class="text-rose-600 font-bold">&lt;75%</span></p><div class="max-h-96 overflow-y-auto"><table class="w-full text-sm"><tbody id="stuRep"></tbody></table></div></div>
+   <div class="bg-white rounded-2xl shadow-lg p-4"><h3 class="font-extrabold text-indigo-800 mb-2">🕘 Saved Sessions</h3><div class="max-h-96 overflow-y-auto"><table class="w-full text-sm"><tbody id="sesRep"></tbody></table></div></div>
+  </div>
+ </section>
+
+ <!-- STUDENTS -->
+ <section id="stuT" class="tab hidden bg-white rounded-2xl shadow-lg p-5 border-t-4 border-emerald-500">
+  <h2 class="text-xl font-extrabold text-emerald-700 mb-1">Student Database</h2>
+  <p class="text-sm text-slate-600 mb-3">Upload Excel/CSV with columns <code class="bg-slate-100 px-1 rounded">Roll_No, Student_Name, Year, Section_Specialization</code>.</p>
+  <input type="file" id="stuFile" accept=".csv,.xlsx,.xls" class="block w-full text-sm mb-4 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:font-bold file:bg-emerald-100 file:text-emerald-700">
+  <div id="stuPrev" class="hidden mb-5"><h3 class="font-bold mb-2">Import preview (first 5 rows)</h3><div class="overflow-x-auto border rounded-lg mb-3"><table class="w-full text-sm"><thead class="bg-emerald-50"><tr id="spH"></tr></thead><tbody id="spB"></tbody></table></div>
+   <button id="stuOk" class="btn bg-emerald-600">Confirm Student Import</button> <button id="stuReset" class="btn bg-slate-500">Restore Default List</button></div>
+  <h3 class="font-bold mb-2">Loaded students (<span id="cnt">0</span>)</h3>
+  <div class="max-h-96 overflow-y-auto border rounded-lg"><table class="w-full text-sm"><thead class="bg-emerald-50 sticky top-0"><tr><th class="p-2 text-left">Roll No</th><th class="p-2 text-left">Name</th><th class="p-2 text-left">Year</th><th class="p-2 text-left">Section / Specialization</th></tr></thead><tbody id="stuBody"></tbody></table></div>
+ </section>
+
+ <!-- STAFF -->
+ <section id="staT" class="tab hidden bg-white rounded-2xl shadow-lg p-5 border-t-4 border-amber-500">
+  <h2 class="text-xl font-extrabold text-amber-700 mb-1">Staff & Subject Mapping</h2>
+  <p class="text-sm bg-amber-50 border-l-4 border-amber-500 p-3 mb-4">Columns: <b>Staff_ID, Staff_Name, Subject, Year</b> (MBA I Year / MBA II Year). Confirmed rows automatically fill the Faculty field for that subject.</p>
+  <input type="file" id="staFile" accept=".csv,.xlsx,.xls" class="block w-full text-sm mb-4 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:font-bold file:bg-amber-100 file:text-amber-700">
+  <div id="staPrev" class="hidden"><div class="overflow-x-auto border rounded-lg mb-3"><table class="w-full text-sm"><thead class="bg-amber-50"><tr id="saH"></tr></thead><tbody id="saB"></tbody></table></div><button id="staOk" class="btn bg-amber-600">Confirm Staff Import</button></div>
+  <p class="text-sm text-slate-600 mt-3">Active overrides: <b id="staCnt">0</b></p>
+ </section>
+
+ <!-- DRIVE -->
+ <section id="drvT" class="tab hidden bg-white rounded-2xl shadow-lg p-5 border-t-4 border-sky-500 max-w-2xl">
+  <h2 class="text-xl font-extrabold text-sky-700 mb-1">Google Drive Integration</h2>
+  <p class="text-sm text-slate-600 mb-3">Apps Script Web App endpoint used for direct uploads.</p>
+  <input id="url" class="inp mb-3 text-sm"><button id="urlBtn" class="btn bg-sky-600">Update Integration URL</button>
+ </section>
+</main>
+<div id="toastBox"></div>
+
+<script>
+const $=id=>document.getElementById(id),$$=s=>[...document.querySelectorAll(s)];
+const DEF_URL="https://script.google.com/macros/s/AKfycbzCJ1z9pKVIBG0Me8NjvEV9QfgRlaI9JdW2P3reyN0wpuSukLGzIUuBmCF_B43iNv2a5A/exec";
+const ACT=["French","Hindi","Library","PET","Mentoring","CIS-1","CIS-3","Guest Lecture","IV","Seminar","Presentation","Outbound Learning","Others","Power BI Training","Microsoft Excel Training"];
+// [subject, faculty, section] ; section "Combined" = core
+const C={"MBA I Year":[["Financial Reporting and Managerial Decision","Dr Subramanian"],["Behavioural Dynamics in Organization","Dr Pugalanthi"],["Circular Economy and Managerial Economics","Dr Abraham"],["Data & Decision Science for Business","Dr Sivajothi"],["Legal Framework for Business Operations","Dr Karthik Babu"],["Digital Leadership And Technology Management - 1","Dr Sekar"],["Professional Executive Grooming - 1","Prof Selvam"]],
+"MBA II Year":[["Strategic Management","Dr Pugalanthi","Combined"],["Entrepreneurship Skill Development","Dr Sekar","Combined"],["Business Optimisation Techniques","Dr Karthik Babu","Combined"],
+["Digital Banking, Strategic Management & Innovations in Banking","Dr Abraham","Digital Business"],["Fundamentals of Fintech & Blockchain","Dr Subramanian","Digital Business"],["Strategies for Digital Marketing & E-Business","Mr Prashanth","Digital Business"],["Cyber Security Management","Dr Sekar","Digital Business"],["Integrated Marketing Communication","Dr Pugalanthi","Digital Business"],
+["Business Forecasting with Machine Learning","Dr Karthik Babu","Business Analytics"],["Financial Analytics","Prof Selvam","Business Analytics"],["Big Data Analytics","Dr Sivajothi","Business Analytics"],["Python Programming for Business","Dr Sivajothi","Business Analytics"],["Risk & Fraud analytics","Dr Subramanian","Business Analytics"],
+["Strategic Brand Management","Dr Pugalanthi","General Management"],["International Marketing","Dr Karthik Babu","General Management"],["Mental Health, Well-being and Sustainable HRM","Dr Abraham","General Management"],["Supply Chain Management","Dr Selvam","General Management"],["Crisis Leadership & Management","Dr Subramanian","General Management"]]};
+const RAW=[
+["MBA I Year","Section A",`26501 DEECKSITHA AP|26502 HARINI S|26504 KAVINIKA M|26505 MAHALAKSHMI S|26506 SANTHOSHINI S|26507 SOUNDARIYA K|26509 SUKI SIVARANJANI M|26510 ASUTOSH KUMAR T K|26512 HARISH SATHYA K A|26514 KARTHIKEYAN H|26517 MANOJ T|26518 NAGARAJAN N|26519 PRASANTH Y|26525 SHANMUGARAJ G|26526 SHIRISH KUMAR S|26527 SHYLESH KISHORE M|26532 SANJAY S|26533 VISHNU P|26534 BHUVANESHWARI L|26535 KISHORERAJ S|26536 MOHAMED ASHIK N`],
+["MBA I Year","Section B",`26503 HARRINE S|26508 SOWMIYA KARTHIGA S|26511 DEEPAKKUMAR R|26513 HEMA CHANDRAN V|26515 KARUPPASAMY S|26516 KATHEESWAR|26520 RISHIKESH P|26522 SAKTHI PRAVEEN RAJ M|26523 SAKTHIVEL KUMARAN P|26524 SAMRITHEESH L|26528 SIVAKUMAR A|26531 VISHAL CV`],
+["MBA II Year","General Management",`25501 DHARSHINI S|25504 SHRI VHARSHINI V|25506 AMUTHAVAN N|25508 BALAJI S|25510 DHARUN KISHORE M|25511 DINESH KUMAR M|25512 JADAN HARRY J|25513 KAMARUL HASSAN A|25515 MAHESH S|25516 MANOJ BALA J|25519 RAFEEQ RAJA C|25520 SAKTHIVEL A|25523 SRIDHARAN M|25526 VENKATESH PRASAD R|25531 SHARMILA DEVI B V|25533 AMIRTHA T|25535 SAKTHI A`],
+["MBA II Year","Digital Business",`25503 SARIKA JEYA SRI J J|25509 DHARSHAN A|25514 KARUPPASAMY K|25517 MUKESH J|25521 SENBAGA GURU NIVAS J|25522 SREENIVASAN V|25525 TARUN NAIDU|25530 SUDHARSHAN S|25532 ARUL PRASATH D|25537 AZHAGUMUTHU K`],
+["MBA II Year","Business Analytics",`25502 JANANI M|25505 THREDHA S|25507 ANANTHAN M|25518 NAVEEN RAJ B|25524 SURYA U|25527 VIJAY KARTHIK|25528 PRAYAGA BIVIN|25529 VEERA GOKUL G|25536 TEJA ARAVIND K|25534 UDHAYAKUMAR B`]];
+const DEFAULT=RAW.flatMap(([y,s,t])=>t.split("|").map(x=>{const i=x.indexOf(" ");return{Roll_No:x.slice(0,i),Student_Name:x.slice(i+1),Year:y,Section_Specialization:s}}));
+
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let students=load('rlims_students_v5',DEFAULT),hist=load('rlims_hist_v1',[]),staff=load('rlims_staff_v1',{}),url=load('rlims_drive_url',DEF_URL),impS=[],impT=[];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(m,c='#4f46e5'){const d=document.createElement('div');d.className='toast';d.style.background=c;d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+const isAct=s=>ACT.includes(s),course=(y,s)=>(C[y]||[]).find(c=>c[0]===s);
+const rowsFor=(y,sec)=>students.filter(s=>s.Year===y&&(sec==="Combined"||String(s.Section_Specialization).toLowerCase()===sec.toLowerCase()));
+
+// Tabs
+$$('.tabb').forEach(b=>b.onclick=()=>{$$('.tab').forEach(t=>t.classList.add('hidden'));$(b.dataset.t).classList.remove('hidden');
+ $$('.tabb').forEach(x=>{x.classList.remove('tab-on');x.classList.add('bg-white','text-indigo-700','shadow')});
+ b.classList.add('tab-on');b.classList.remove('bg-white','text-indigo-700','shadow');if(b.dataset.t==='dashT')renderDash()});
+
+// Selectors
+function yearChange(){const y=$('year').value,s=$('subj');s.innerHTML='';
+ const grp=(l,items)=>{const g=document.createElement('optgroup');g.label=l;items.forEach(i=>{const o=document.createElement('option');o.value=o.textContent=i;g.appendChild(o)});s.appendChild(g)};
+ const cs=C[y];
+ if(y==="MBA II Year"){grp("Core Courses (Combined)",cs.filter(c=>c[2]==="Combined").map(c=>c[0]));grp("Electives",cs.filter(c=>c[2]!=="Combined").map(c=>c[0]))}
+ else grp("Subject Courses",cs.map(c=>c[0]));
+ grp("Common Events / Activities",ACT);subjChange()}
+function subjChange(){const y=$('year').value,sj=$('subj').value,sec=$('sec'),f=$('fac'),act=isAct(sj),c=course(y,sj);sec.innerHTML='';
+ if(act){f.value='';f.readOnly=false;f.placeholder='Enter Coordinator / Speaker'}
+ else{f.readOnly=!!c;f.value=staff[y+'|'+sj]||(c?c[1]:'')}
+ const add=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t||v;sec.appendChild(o);return o};
+ if(y==="MBA I Year"){$('secLbl').textContent='Section';["Section A","Section B"].forEach(v=>add(v));if(act)add("Combined")}
+ else{$('secLbl').textContent='Specialization / Entry';
+  if(act||(c&&c[2]==="Combined"))add("Combined","Combined (All Specializations)");
+  else["General Management","Digital Business","Business Analytics","Combined"].forEach(v=>{const o=add(v);if(c&&c[2]===v)o.selected=true})}
+ lpHint()}
+$('year').onchange=yearChange;$('subj').onchange=subjChange;$('sec').onchange=lpHint;
+
+// Lesson-plan hint from history
+function lpHint(){const y=$('year').value,sj=$('subj').value,h=hist.filter(r=>r.year===y&&r.subject===sj);const el=$('lpHint');
+ if(!h.length){el.innerHTML='<span class="text-slate-400">No earlier sessions saved for this subject.</span>';return}
+ const taken=h.reduce((a,r)=>a+(+r.taken||0),0),al=Math.max(...h.map(r=>+r.alloted||0)),last=h[h.length-1];
+ el.innerHTML=`<span class="bg-indigo-100 text-indigo-800 px-3 py-1 rounded-full font-semibold">${taken}${al?' / '+al:''} hrs taken so far</span> <span class="text-slate-500">Last: ${esc(last.unit)} · ${esc(last.chapter)} on ${last.date}</span> <button id="fillLast" class="text-pink-600 font-bold underline ml-2">Use last plan</button>`;
+ $('fillLast').onclick=()=>{$('lpUnit').value=last.unit==='-'?'':last.unit;$('lpCh').value=last.chapter==='-'?'':last.chapter;$('lpAl').value=last.alloted==='-'?'':last.alloted}}
+$('hour').onchange=()=>{};
+
+// Roster
+$('loadBtn').onclick=()=>{const y=$('year').value,sec=$('sec').value,f=rowsFor(y,sec);
+ if(!f.length){toast(`No students found for ${y} – ${sec}`,'#e11d48');$('roster').classList.add('hidden');$('empty').classList.remove('hidden');return}
+ $('rHead').textContent=`${y} | ${$('subj').value} | ${sec} | Hour ${$('hour').value} (${f.length} students)`;
+ const prev=hist.find(r=>r.date===$('date').value&&r.hour===$('hour').value&&r.year===y&&r.section===sec&&r.subject===$('subj').value);
+ $('rbody').innerHTML=f.map((s,i)=>{const v=prev?.records[s.Roll_No]||'Present';
+  const pill=(val,col)=>`<label class="cursor-pointer"><input type="radio" class="peer hidden" name="st_${esc(s.Roll_No)}" value="${val}" ${v===val?'checked':''}><span class="px-3 py-1 rounded-full text-xs font-bold border-2 ${col} peer-checked:text-white transition">${val}</span></label>`;
+  return `<tr class="srow border-b hover:bg-indigo-50/60" data-s="${esc((s.Roll_No+' '+s.Student_Name).toLowerCase())}"><td class="p-2 text-center text-slate-400 text-xs">${i+1}</td><td class="p-2 font-semibold text-indigo-700">${esc(s.Roll_No)}</td><td class="p-2 font-medium">${esc(s.Student_Name)}</td><td class="p-2"><div class="flex justify-center gap-2">${pill('Present','border-emerald-400 text-emerald-600 peer-checked:bg-emerald-500 peer-checked:border-emerald-500')}${pill('Absent','border-rose-400 text-rose-600 peer-checked:bg-rose-500 peer-checked:border-rose-500')}${pill('OD','border-amber-400 text-amber-600 peer-checked:bg-amber-500 peer-checked:border-amber-500')}</div></td></tr>`}).join('');
+ $('roster').classList.remove('hidden');$('empty').classList.add('hidden');stats();if(prev)toast('Loaded your saved record for this session','#0ea5e9')};
+const cur=()=>rowsFor($('year').value,$('sec').value);
+const statusOf=r=>document.querySelector(`input[name="st_${CSS.escape(r)}"]:checked`)?.value||'Present';
+function stats(){let p=0,a=0,o=0;const f=cur();f.forEach(s=>{const v=statusOf(s.Roll_No);v==='Present'?p++:v==='Absent'?a++:o++});const pct=f.length?Math.round((p+o)/f.length*100):0;
+ const card=(l,v,g)=>`<div class="rounded-2xl p-4 text-white shadow-lg" style="background:${g}"><div class="text-3xl font-extrabold">${v}</div><div class="text-sm opacity-90">${l}</div></div>`;
+ $('stats').innerHTML=card('Total',f.length,'linear-gradient(135deg,#6366f1,#4338ca)')+card('Present',p,'linear-gradient(135deg,#34d399,#059669)')+card('Absent',a,'linear-gradient(135deg,#fb7185,#e11d48)')+card('On Duty',o,'linear-gradient(135deg,#fbbf24,#d97706)')+card('Attendance',pct+'%','linear-gradient(135deg,#ec4899,#9333ea)')}
+$('rbody').addEventListener('change',stats);
+$('q').oninput=e=>{const q=e.target.value.toLowerCase();$$('.srow').forEach(r=>r.style.display=r.dataset.s.includes(q)?'':'none')};
+$$('[data-all]').forEach(b=>b.onclick=()=>{$$(`#rbody input[value="${b.dataset.all}"]`).forEach(r=>{if(r.closest('tr').style.display!=='none')r.checked=true});stats()});
+$('invBtn').onclick=()=>{$$('#rbody tr').forEach(tr=>{const c=tr.querySelector('input:checked').value;if(c==='OD')return;tr.querySelector(`input[value="${c==='Present'?'Absent':'Present'}"]`).checked=true});stats()};
+
+// Record / Excel / Drive
+function snapshot(){const f=cur();if(!f.length||$('roster').classList.contains('hidden')){toast("Click 'Load Student Roster' first",'#e11d48');return null}
+ const records={};f.forEach(s=>records[s.Roll_No]=statusOf(s.Roll_No));
+ return{id:Date.now(),date:$('date').value,hour:$('hour').value,year:$('year').value,section:$('sec').value,subject:$('subj').value,faculty:$('fac').value||'N/A',unit:$('lpUnit').value||'-',chapter:$('lpCh').value||'-',alloted:$('lpAl').value||'-',taken:$('lpTk').value||'1',records}}
+function saveRec(silent){const r=snapshot();if(!r)return null;
+ const i=hist.findIndex(h=>h.date===r.date&&h.hour===r.hour&&h.year===r.year&&h.section===r.section&&h.subject===r.subject);
+ if(i>=0){r.id=hist[i].id;hist[i]=r}else hist.push(r);save('rlims_hist_v1',hist);lpHint();if(!silent)toast(i>=0?'Session record updated ✔':'Saved to Dashboard ✔','#059669');return r}
+function buildWB(){const r=saveRec(true);if(!r)return null;
+ const cl=s=>s.replace(/[\/\\?%*:|"<>]/g,'').trim(),base=`${r.date}_${cl(r.subject)}_${cl(r.year)}_${cl(r.section)}_${r.hour}`;
+ const aoa=[["R L Institute of Management studies","","",""],[base,"","",""],[`Date: ${r.date} | Hour: ${r.hour} | Faculty: ${r.faculty}`,"","",""],["","","",""],["LESSON PLAN","","",""],["Unit","Chapter No","Hour's Alloted","Hour's Taken"],[r.unit,r.chapter,r.alloted,r.taken],["","","",""],["s.no","roll no","name","attendance status (present / Absent / OD)"]];
+ cur().forEach((s,i)=>aoa.push([i+1,s.Roll_No,s.Student_Name,r.records[s.Roll_No]]));
+ const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!merges']=[0,1,2,4].map(x=>({s:{r:x,c:0},e:{r:x,c:3}}));ws['!cols']=[{wch:10},{wch:18},{wch:34},{wch:38}];
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Attendance & Lesson Plan");return{wb,name:base+'.xlsx'}}
+$('saveRec').onclick=()=>saveRec();
+$('xlsBtn').onclick=()=>{const b=buildWB();if(b){XLSX.writeFile(b.wb,b.name);toast('Excel downloaded ✔','#059669')}};
+$('upBtn').onclick=()=>{const b=buildWB();if(!b)return;const data=XLSX.write(b.wb,{bookType:'xlsx',type:'base64'});
+ fetch(url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify({fileName:b.name,mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',fileData:data})})
+ .then(()=>toast(`"${b.name}" sent to Google Drive ☁️`,'#4338ca')).catch(e=>toast('Upload error: '+e,'#e11d48'))};
+$('waBtn').onclick=()=>{const r=snapshot();if(!r)return;const ab=cur().filter(s=>r.records[s.Roll_No]==='Absent'),od=cur().filter(s=>r.records[s.Roll_No]==='OD');
+ const t=`*RLIMS Attendance*\n${r.year} | ${r.section}\n${r.subject} | Hour ${r.hour} | ${r.date}\nFaculty: ${r.faculty}\n\n*Absent (${ab.length}):*\n${ab.map(s=>s.Roll_No+' '+s.Student_Name).join('\n')||'None'}\n\n*OD (${od.length}):*\n${od.map(s=>s.Roll_No+' '+s.Student_Name).join('\n')||'None'}`;
+ (navigator.clipboard?.writeText(t)||Promise.reject()).then(()=>toast('Absentee message copied 📋','#15803d')).catch(()=>prompt('Copy this message:',t))};
+
+// Dashboard
+const pctC=p=>p>=85?'text-emerald-600':p>=75?'text-amber-600':'text-rose-600',pctB=p=>p>=85?'#10b981':p>=75?'#f59e0b':'#f43f5e';
+function fHist(){const y=$('fYear').value,s=$('fSubj').value,a=$('fFrom').value,b=$('fTo').value;
+ return hist.filter(r=>(!y||r.year===y)&&(!s||r.subject===s)&&(!a||r.date>=a)&&(!b||r.date<=b)).sort((x,z)=>(x.date+x.hour).localeCompare(z.date+z.hour))}
+function fillFilters(){const y=$('fYear').value,s=$('fSubj').value;
+ $('fYear').innerHTML='<option value="">All years</option>'+[...new Set(hist.map(r=>r.year))].map(v=>`<option ${v===y?'selected':''}>${esc(v)}</option>`).join('');
+ const sj=[...new Set(hist.filter(r=>!$('fYear').value||r.year===$('fYear').value).map(r=>r.subject))];
+ $('fSubj').innerHTML='<option value="">All subjects</option>'+sj.map(v=>`<option ${v===s?'selected':''}>${esc(v)}</option>`).join('')}
+['fYear','fSubj','fFrom','fTo'].forEach(i=>$(i).onchange=()=>{if(i==='fYear')$('fSubj').value='';renderDash(i)});
+function renderDash(src){if(!src||src==='fYear')fillFilters();const h=fHist();
+ let tot=0,att=0;h.forEach(r=>Object.values(r.records).forEach(v=>{tot++;if(v!=='Absent')att++}));
+ const card=(l,v,g)=>`<div class="rounded-2xl p-4 text-white shadow-lg" style="background:${g}"><div class="text-3xl font-extrabold">${v}</div><div class="text-sm opacity-90">${l}</div></div>`;
+ $('dStats').innerHTML=card('Sessions',h.length,'linear-gradient(135deg,#6366f1,#4338ca)')+card('Hours Taken',h.reduce((a,r)=>a+(+r.taken||0),0),'linear-gradient(135deg,#0ea5e9,#0369a1)')+card('Avg Attendance',(tot?Math.round(att/tot*100):0)+'%','linear-gradient(135deg,#ec4899,#9333ea)')+card('Subjects',new Set(h.map(r=>r.subject)).size,'linear-gradient(135deg,#f59e0b,#ea580c)');
+ // lesson progress
+ const sm={};h.forEach(r=>{const k=r.subject;(sm[k]??={t:0,a:0,f:r.faculty})&&(sm[k].t+=+r.taken||0,sm[k].a=Math.max(sm[k].a,+r.alloted||0),sm[k].f=r.faculty)});
+ $('lpProg').innerHTML=Object.entries(sm).map(([k,v])=>{const p=v.a?Math.min(100,Math.round(v.t/v.a*100)):0;return `<div><div class="flex justify-between text-sm"><b class="truncate pr-2">${esc(k)}</b><span class="text-slate-500 whitespace-nowrap">${v.t}${v.a?' / '+v.a:''} hrs</span></div><div class="h-3 bg-slate-100 rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:${v.a?p:100}%;background:linear-gradient(90deg,#6366f1,#ec4899,#f59e0b);opacity:${v.a?1:.3}"></div></div><div class="text-xs text-slate-400">${esc(v.f)}${v.a?' · '+p+'% of plan':' · no allotted hours entered'}</div></div>`}).join('')||'<p class="text-slate-400 text-sm">No saved sessions yet. Use “Save to Dashboard” on the attendance tab.</p>';
+ // trend by date
+ const dm={};h.forEach(r=>{const d=dm[r.date]??={t:0,a:0};Object.values(r.records).forEach(v=>{d.t++;if(v!=='Absent')d.a++})});
+ $('trend').innerHTML=Object.entries(dm).map(([d,v])=>{const p=Math.round(v.a/v.t*100);return `<div class="flex flex-col items-center justify-end h-full min-w-[34px]" title="${d}: ${p}%"><span class="text-[10px] font-bold ${pctC(p)}">${p}</span><div class="w-6 rounded-t-lg" style="height:${p*.78}%;background:${pctB(p)}"></div><span class="text-[9px] text-slate-400 mt-1">${d.slice(5)}</span></div>`}).join('')||'<p class="text-slate-400 text-sm">No data.</p>';
+ // student wise
+ const sm2={};h.forEach(r=>Object.entries(r.records).forEach(([k,v])=>{const s=sm2[k]??={t:0,p:0,a:0,o:0};s.t++;v==='Present'?s.p++:v==='Absent'?s.a++:s.o++}));
+ const nm=Object.fromEntries(students.map(s=>[s.Roll_No,s.Student_Name]));
+ $('stuRep').innerHTML=Object.entries(sm2).map(([k,v])=>[k,v,Math.round((v.p+v.o)/v.t*100)]).sort((a,b)=>a[2]-b[2]).map(([k,v,p])=>`<tr class="border-b"><td class="p-1.5 font-semibold text-indigo-700">${esc(k)}</td><td class="p-1.5">${esc(nm[k]||'')}</td><td class="p-1.5 text-xs text-slate-500">${v.p}P ${v.a}A ${v.o}OD</td><td class="p-1.5 font-extrabold text-right ${pctC(p)}">${p}%</td></tr>`).join('')||'<tr><td class="text-slate-400 text-sm p-2">No data.</td></tr>';
+ $('sesRep').innerHTML=[...h].reverse().map(r=>{const v=Object.values(r.records),p=Math.round(v.filter(x=>x!=='Absent').length/v.length*100);return `<tr class="border-b"><td class="p-1.5 text-xs"><b>${r.date}</b> · H${r.hour}</td><td class="p-1.5 text-xs">${esc(r.subject)}<br><span class="text-slate-400">${esc(r.section)} · ${esc(r.faculty)}</span></td><td class="p-1.5 font-bold ${pctC(p)}">${p}%</td><td class="p-1.5"><button data-del="${r.id}" class="text-rose-500">✕</button></td></tr>`}).join('')||'<tr><td class="text-slate-400 text-sm p-2">No sessions.</td></tr>';
+ $$('[data-del]').forEach(b=>b.onclick=()=>{if(confirm('Delete this session record?')){hist=hist.filter(r=>r.id!=b.dataset.del);save('rlims_hist_v1',hist);renderDash();lpHint()}})}
+$('repXls').onclick=()=>{const h=fHist();if(!h.length)return toast('No records to export','#e11d48');
+ const nm=Object.fromEntries(students.map(s=>[s.Roll_No,s.Student_Name])),sm={};
+ h.forEach(r=>Object.entries(r.records).forEach(([k,v])=>{const s=sm[k]??={t:0,p:0,a:0,o:0};s.t++;v==='Present'?s.p++:v==='Absent'?s.a++:s.o++}));
+ const wb=XLSX.utils.book_new();
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["Roll No","Name","Sessions","Present","Absent","OD","Attendance %"],...Object.entries(sm).map(([k,v])=>[k,nm[k]||'',v.t,v.p,v.a,v.o,Math.round((v.p+v.o)/v.t*100)])]),"Student Summary");
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["Date","Hour","Year","Section","Subject","Faculty","Unit","Chapter","Alloted","Taken","Present","Absent","OD"],...h.map(r=>{const v=Object.values(r.records);return[r.date,r.hour,r.year,r.section,r.subject,r.faculty,r.unit,r.chapter,r.alloted,r.taken,v.filter(x=>x==='Present').length,v.filter(x=>x==='Absent').length,v.filter(x=>x==='OD').length]})]),"Sessions");
+ XLSX.writeFile(wb,`RLIMS_Attendance_Report_${new Date().toISOString().slice(0,10)}.xlsx`)};
+$('clrHist').onclick=()=>{if(confirm('Delete ALL saved attendance records from this browser?')){hist=[];save('rlims_hist_v1',hist);renderDash();lpHint()}};
+
+// Students
+function renderStudents(){$('cnt').textContent=students.length;$('stuBody').innerHTML=students.map(s=>`<tr class="border-b hover:bg-emerald-50"><td class="p-2 font-mono">${esc(s.Roll_No)}</td><td class="p-2">${esc(s.Student_Name)}</td><td class="p-2">${esc(s.Year)}</td><td class="p-2">${esc(s.Section_Specialization)}</td></tr>`).join('')}
+function preview(h,b,d){const k=Object.keys(d[0]);$(h).innerHTML=k.map(x=>`<th class="p-2 text-left">${esc(x)}</th>`).join('');$(b).innerHTML=d.slice(0,5).map(r=>`<tr class="border-t">${k.map(x=>`<td class="p-2">${esc(r[x])}</td>`).join('')}</tr>`).join('')}
+function readFile(inp,cb){inp.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{const wb=XLSX.read(ev.target.result,{type:'binary'});cb(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''}))};r.readAsBinaryString(f)}}
+readFile($('stuFile'),d=>{if(!d.length)return toast('File is empty','#e11d48');const need=['Roll_No','Student_Name','Year','Section_Specialization'];
+ if(need.some(n=>!(n in d[0])))return toast('Missing columns: '+need.filter(n=>!(n in d[0])).join(', '),'#e11d48');
+ impS=d.map(r=>({...r,Roll_No:String(r.Roll_No).trim()}));preview('spH','spB',impS);$('stuPrev').classList.remove('hidden')});
+$('stuOk').onclick=()=>{students=impS;save('rlims_students_v5',students);renderStudents();yearChange();toast(`Imported ${students.length} students ✔`,'#059669')};
+$('stuReset').onclick=()=>{students=DEFAULT;save('rlims_students_v5',students);renderStudents();toast('Default list restored')};
+
+// Staff
+readFile($('staFile'),d=>{if(!d.length)return toast('File is empty','#e11d48');impT=d;preview('saH','saB',d);$('staPrev').classList.remove('hidden')});
+$('staOk').onclick=()=>{let n=0;impT.forEach(r=>{if(r.Subject&&r.Year&&r.Staff_Name){staff[String(r.Year).trim()+'|'+String(r.Subject).trim()]=String(r.Staff_Name).trim();n++}});
+ save('rlims_staff_v1',staff);$('staCnt').textContent=Object.keys(staff).length;subjChange();toast(`${n} staff mappings applied ✔`,'#d97706')};
+$('staCnt').textContent=Object.keys(staff).length;
+
+// Drive
+$('url').value=url;$('urlBtn').onclick=()=>{url=$('url').value.trim()||DEF_URL;save('rlims_drive_url',url);toast('Integration URL updated ✔','#0284c7')};
+
+// Init
+$('date').valueAsDate=new Date();
+setInterval(()=>$('clock').textContent=new Date().toLocaleString('en-IN',{weekday:'short',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}),1000);
+yearChange();renderStudents();
+</script>
 </body>
 </html>
