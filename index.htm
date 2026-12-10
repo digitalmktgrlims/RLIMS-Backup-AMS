@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RLIMS Attendance & Lesson Plan System</title>
+<title>RLIMS Attendance & Lesson Plan System PRO </title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
-body{background:linear-gradient(135deg,#eef2ff 0%,#fdf2f8 50%,#ecfeff 100%);background-attachment:fixed}
-.tab-on{background:linear-gradient(135deg,#4f46e5,#db2777);color:#fff;box-shadow:0 4px 14px #4f46e555}
+body{background:#eef2ff;background-attachment:fixed}
+.tab-on{background:#4f46e5;color:#fff;box-shadow:0 4px 14px #4f46e555}
 .inp{width:100%;border:2px solid #e0e7ff;border-radius:.75rem;padding:.5rem .75rem;background:#fff;transition:.15s}
 .inp:focus{outline:none;border-color:#6366f1;box-shadow:0 0 0 3px #6366f133}
 .btn{font-weight:700;color:#fff;padding:.6rem 1.1rem;border-radius:.75rem;box-shadow:0 3px 10px #0002;transition:.15s}
@@ -17,7 +17,7 @@ body{background:linear-gradient(135deg,#eef2ff 0%,#fdf2f8 50%,#ecfeff 100%);back
 </style>
 </head>
 <body class="min-h-screen text-slate-800">
-<header class="text-white py-6 shadow-lg" style="background:linear-gradient(110deg,#1e1b4b,#4f46e5 45%,#db2777 80%,#f59e0b)">
+<header class="text-white py-6 shadow-lg" style="background:#3730a3">
  <div class="container mx-auto px-6 flex flex-wrap items-center justify-between gap-3">
   <div>
    <h1 class="text-2xl md:text-3xl font-extrabold">R L Institute of Management Studies | 2026-27</h1>
@@ -46,12 +46,12 @@ body{background:linear-gradient(135deg,#eef2ff 0%,#fdf2f8 50%,#ecfeff 100%);back
     <div><label class="text-sm font-bold text-indigo-700">Hour</label><select id="hour" class="inp"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
     <div><label class="text-sm font-bold text-indigo-700">Faculty / Coordinator</label><input id="fac" class="inp" placeholder="Faculty name"></div>
     <div class="md:col-span-2"><label class="text-sm font-bold text-indigo-700">Date</label><input type="date" id="date" class="inp"></div>
-    <div class="md:col-span-3 flex items-end"><button id="loadBtn" class="btn w-full" style="background:linear-gradient(135deg,#4f46e5,#7c3aed)">Load Student Roster</button></div>
+    <div class="md:col-span-3 flex items-end"><button id="loadBtn" class="btn w-full" style="background:#4f46e5">Load Student Roster</button></div>
    </div>
   </div>
 
   <div class="rounded-2xl overflow-hidden shadow-lg mb-5 border border-pink-200 bg-white">
-   <div class="text-white font-extrabold text-center py-2 tracking-wide" style="background:linear-gradient(90deg,#db2777,#f59e0b)">LESSON PLAN</div>
+   <div class="text-white font-extrabold text-center py-2 tracking-wide" style="background:#db2777">LESSON PLAN</div>
    <div class="p-3 overflow-x-auto">
     <table class="w-full text-center text-sm border-collapse">
      <thead><tr class="bg-pink-50 text-pink-800"><th class="border border-pink-200 p-2">Unit</th><th class="border border-pink-200 p-2">Chapter No</th><th class="border border-pink-200 p-2">Hour's Alloted</th><th class="border border-pink-200 p-2">Hour's Taken</th></tr></thead>
@@ -79,13 +79,13 @@ body{background:linear-gradient(135deg,#eef2ff 0%,#fdf2f8 50%,#ecfeff 100%);back
       <button id="invBtn" class="btn !py-1.5 text-xs bg-slate-600">⇄ Invert P/A</button>
     </div></div>
     <div class="overflow-x-auto"><table class="w-full text-sm">
-     <thead><tr class="text-white text-left" style="background:linear-gradient(90deg,#4f46e5,#7c3aed)"><th class="p-2.5 w-14 text-center rounded-tl-lg">S.No</th><th class="p-2.5">Roll No</th><th class="p-2.5">Student Name</th><th class="p-2.5 text-center rounded-tr-lg">Status</th></tr></thead>
+     <thead><tr class="text-white text-left" style="background:#4f46e5"><th class="p-2.5 w-14 text-center rounded-tl-lg">S.No</th><th class="p-2.5">Roll No</th><th class="p-2.5">Student Name</th><th class="p-2.5 text-center rounded-tr-lg">Status</th></tr></thead>
      <tbody id="rbody"></tbody></table></div>
     <div class="flex flex-wrap gap-3 mt-5">
-     <button id="saveRec" class="btn" style="background:linear-gradient(135deg,#0ea5e9,#2563eb)">💾 Save to Dashboard</button>
-     <button id="xlsBtn" class="btn" style="background:linear-gradient(135deg,#10b981,#059669)">📥 Download Excel</button>
-     <button id="upBtn" class="btn" style="background:linear-gradient(135deg,#6366f1,#4338ca)">☁️ Upload to Google Drive</button>
-     <button id="waBtn" class="btn" style="background:linear-gradient(135deg,#22c55e,#15803d)">📋 Copy Absentee Message</button>
+     <button id="saveRec" class="btn" style="background:#0ea5e9">💾 Save to Dashboard</button>
+     <button id="xlsBtn" class="btn" style="background:#10b981">📥 Download Excel</button>
+     <button id="upBtn" class="btn" style="background:#6366f1">☁️ Upload to Google Drive</button>
+     <button id="waBtn" class="btn" style="background:#22c55e">📋 Copy Absentee Message</button>
     </div>
    </div>
   </div>
@@ -213,7 +213,7 @@ const cur=()=>rowsFor($('year').value,$('sec').value);
 const statusOf=r=>document.querySelector(`input[name="st_${CSS.escape(r)}"]:checked`)?.value||'Present';
 function stats(){let p=0,a=0,o=0;const f=cur();f.forEach(s=>{const v=statusOf(s.Roll_No);v==='Present'?p++:v==='Absent'?a++:o++});const pct=f.length?Math.round((p+o)/f.length*100):0;
  const card=(l,v,g)=>`<div class="rounded-2xl p-4 text-white shadow-lg" style="background:${g}"><div class="text-3xl font-extrabold">${v}</div><div class="text-sm opacity-90">${l}</div></div>`;
- $('stats').innerHTML=card('Total',f.length,'linear-gradient(135deg,#6366f1,#4338ca)')+card('Present',p,'linear-gradient(135deg,#34d399,#059669)')+card('Absent',a,'linear-gradient(135deg,#fb7185,#e11d48)')+card('On Duty',o,'linear-gradient(135deg,#fbbf24,#d97706)')+card('Attendance',pct+'%','linear-gradient(135deg,#ec4899,#9333ea)')}
+ $('stats').innerHTML=card('Total',f.length,'#6366f1')+card('Present',p,'#34d399')+card('Absent',a,'#fb7185')+card('On Duty',o,'#fbbf24')+card('Attendance',pct+'%','#ec4899')}
 $('rbody').addEventListener('change',stats);
 $('q').oninput=e=>{const q=e.target.value.toLowerCase();$$('.srow').forEach(r=>r.style.display=r.dataset.s.includes(q)?'':'none')};
 $$('[data-all]').forEach(b=>b.onclick=()=>{$$(`#rbody input[value="${b.dataset.all}"]`).forEach(r=>{if(r.closest('tr').style.display!=='none')r.checked=true});stats()});
@@ -253,10 +253,10 @@ function fillFilters(){const y=$('fYear').value,s=$('fSubj').value;
 function renderDash(src){if(!src||src==='fYear')fillFilters();const h=fHist();
  let tot=0,att=0;h.forEach(r=>Object.values(r.records).forEach(v=>{tot++;if(v!=='Absent')att++}));
  const card=(l,v,g)=>`<div class="rounded-2xl p-4 text-white shadow-lg" style="background:${g}"><div class="text-3xl font-extrabold">${v}</div><div class="text-sm opacity-90">${l}</div></div>`;
- $('dStats').innerHTML=card('Sessions',h.length,'linear-gradient(135deg,#6366f1,#4338ca)')+card('Hours Taken',h.reduce((a,r)=>a+(+r.taken||0),0),'linear-gradient(135deg,#0ea5e9,#0369a1)')+card('Avg Attendance',(tot?Math.round(att/tot*100):0)+'%','linear-gradient(135deg,#ec4899,#9333ea)')+card('Subjects',new Set(h.map(r=>r.subject)).size,'linear-gradient(135deg,#f59e0b,#ea580c)');
+ $('dStats').innerHTML=card('Sessions',h.length,'#6366f1')+card('Hours Taken',h.reduce((a,r)=>a+(+r.taken||0),0),'#0ea5e9')+card('Avg Attendance',(tot?Math.round(att/tot*100):0)+'%','#ec4899')+card('Subjects',new Set(h.map(r=>r.subject)).size,'#f59e0b');
  // lesson progress
  const sm={};h.forEach(r=>{const k=r.subject;(sm[k]??={t:0,a:0,f:r.faculty})&&(sm[k].t+=+r.taken||0,sm[k].a=Math.max(sm[k].a,+r.alloted||0),sm[k].f=r.faculty)});
- $('lpProg').innerHTML=Object.entries(sm).map(([k,v])=>{const p=v.a?Math.min(100,Math.round(v.t/v.a*100)):0;return `<div><div class="flex justify-between text-sm"><b class="truncate pr-2">${esc(k)}</b><span class="text-slate-500 whitespace-nowrap">${v.t}${v.a?' / '+v.a:''} hrs</span></div><div class="h-3 bg-slate-100 rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:${v.a?p:100}%;background:linear-gradient(90deg,#6366f1,#ec4899,#f59e0b);opacity:${v.a?1:.3}"></div></div><div class="text-xs text-slate-400">${esc(v.f)}${v.a?' · '+p+'% of plan':' · no allotted hours entered'}</div></div>`}).join('')||'<p class="text-slate-400 text-sm">No saved sessions yet. Use “Save to Dashboard” on the attendance tab.</p>';
+ $('lpProg').innerHTML=Object.entries(sm).map(([k,v])=>{const p=v.a?Math.min(100,Math.round(v.t/v.a*100)):0;return `<div><div class="flex justify-between text-sm"><b class="truncate pr-2">${esc(k)}</b><span class="text-slate-500 whitespace-nowrap">${v.t}${v.a?' / '+v.a:''} hrs</span></div><div class="h-3 bg-slate-100 rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:${v.a?p:100}%;background:#6366f1;opacity:${v.a?1:.3}"></div></div><div class="text-xs text-slate-400">${esc(v.f)}${v.a?' · '+p+'% of plan':' · no allotted hours entered'}</div></div>`}).join('')||'<p class="text-slate-400 text-sm">No saved sessions yet. Use “Save to Dashboard” on the attendance tab.</p>';
  // trend by date
  const dm={};h.forEach(r=>{const d=dm[r.date]??={t:0,a:0};Object.values(r.records).forEach(v=>{d.t++;if(v!=='Absent')d.a++})});
  $('trend').innerHTML=Object.entries(dm).map(([d,v])=>{const p=Math.round(v.a/v.t*100);return `<div class="flex flex-col items-center justify-end h-full min-w-[34px]" title="${d}: ${p}%"><span class="text-[10px] font-bold ${pctC(p)}">${p}</span><div class="w-6 rounded-t-lg" style="height:${p*.78}%;background:${pctB(p)}"></div><span class="text-[9px] text-slate-400 mt-1">${d.slice(5)}</span></div>`}).join('')||'<p class="text-slate-400 text-sm">No data.</p>';
